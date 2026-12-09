@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import HeroInteractiveRouter from "@/components/HeroInteractiveRouter";
+import HomeAuthButton from "@/components/HomeAuthButton";
 import MotionReveal from "@/components/MotionReveal";
 import {
   ArrowDown,
@@ -139,12 +140,7 @@ export default function HomePage() {
             >
               Docs
             </Link>
-            <Link
-              href="/chat?signin=1"
-              className="inline-flex min-h-[40px] items-center rounded-xl border border-[#cbd5e1] bg-white px-4 py-2 text-sm font-semibold text-[#0f172a] transition hover:bg-[#f1f5f9]"
-            >
-              Sign in
-            </Link>
+            <HomeAuthButton />
             <a
               href={chatHref}
               className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0f2942] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#173b5e]"
