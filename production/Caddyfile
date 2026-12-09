@@ -1,0 +1,22 @@
+{
+  email {$ACME_EMAIL}
+}
+{$CHAT_DOMAIN} {
+  encode zstd gzip
+
+  # Homepage, documentation and Next.js assets share the chat domain.
+  @website path / /start /start/* /docs /docs/* /_next/* /chatrix-logo.png /digimartrix_logo.png /chatrix-icon.svg /favicon_circle.png
+  handle @website {
+    reverse_proxy website:3000
+  }
+
+  # Keep chat routes, authentication, APIs, uploads and streaming on Express.
+  handle /chat {
+    redir /c/new 302
+  }
+  handle {
+    reverse_proxy chat:3080 {
+      flush_interval -1
+    }
+  }
+}

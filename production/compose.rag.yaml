@@ -1,0 +1,40 @@
+services:
+  chat:
+    environment:
+      RAG_API_URL: http://rag:8000
+    depends_on:
+      rag:
+        condition: service_started
+  rag:
+    image: ${RAG_IMAGE:?Set a pinned RAG_IMAGE}
+    restart: unless-stopped
+    environment:
+      DB_HOST: vectors
+      DB_PORT: 5432
+      POSTGRES_DB: chatrix
+      POSTGRES_USER: chatrix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      RAG_PORT: 8000
+      EMBEDDINGS_PROVIDER: openai
+      EMBEDDINGS_MODEL: text-embedding-3-small
+      OPENAI_API_KEY: ${RAG_OPENAI_API_KEY:?Set RAG_OPENAI_API_KEY}
+      RAG_OPENAI_API_KEY: ${RAG_OPENAI_API_KEY:?Set RAG_OPENAI_API_KEY}
+    depends_on:
+      vectors:
+        condition: service_healthy
+  vectors:
+    image: pgvector/pgvector:0.8.0-pg15-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: chatrix
+      POSTGRES_USER: chatrix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - vector_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U chatrix -d chatrix"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+volumes:
+  vector_data:

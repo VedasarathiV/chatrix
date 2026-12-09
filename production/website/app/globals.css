@@ -1,0 +1,172 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: var(--font-geist-sans), "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), "IBM Plex Mono", monospace;
+
+  --bg-page: #171717;
+  --bg-card: #202020;
+  --bg-muted: #252525;
+
+  --text-primary: #f5f5f5;
+  --text-secondary: #c6c6c6;
+  --text-muted: #969696;
+
+  --border-soft: #343434;
+  --border-strong: #4a4a4a;
+
+  --accent: #efefef;
+  --accent-strong: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.1);
+  --accent-secondary: #d0d0d0;
+
+  --success: #19b883;
+  --warning: #ffb020;
+  --danger: #ff6b6b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+html { background-color: #171717; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background-color: #171717;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+input,
+button,
+textarea {
+  font: inherit;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.35s ease-out both;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.chat-markdown {
+  color: #e8e8e8;
+  line-height: 1.7;
+  font-size: 0.98rem;
+}
+
+.chat-markdown-user {
+  color: #ffffff;
+}
+
+.chat-markdown h1,
+.chat-markdown h2,
+.chat-markdown h3,
+.chat-markdown h4 {
+  margin-top: 1.1rem;
+  margin-bottom: 0.45rem;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.chat-markdown h1 {
+  font-size: 1.35rem;
+}
+
+.chat-markdown h2 {
+  font-size: 1.2rem;
+}
+
+.chat-markdown h3 {
+  font-size: 1.08rem;
+  border-left: 2px solid rgba(143, 180, 255, 0.55);
+  padding-left: 0.55rem;
+}
+
+.chat-markdown p {
+  margin: 0.45rem 0;
+}
+
+.chat-markdown ul,
+.chat-markdown ol {
+  margin: 0.55rem 0 0.85rem 0;
+  padding-left: 1.35rem;
+}
+
+.chat-markdown ul {
+  list-style: disc;
+}
+
+.chat-markdown ol {
+  list-style: decimal;
+}
+
+.chat-markdown li {
+  margin: 0.3rem 0;
+  padding-left: 0.05rem;
+}
+
+.chat-markdown li::marker {
+  color: #8fb4ff;
+  font-weight: 700;
+}
+
+.chat-markdown-user li::marker {
+  color: #d7e6ff;
+}
+
+.chat-markdown strong {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.chat-markdown hr {
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  margin: 0.9rem 0;
+}
+
+.chat-markdown code {
+  color: #ffd4c7;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+.chat-markdown pre {
+  margin: 0.8rem 0;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #101010;
+  padding: 0.75rem;
+  overflow: auto;
+}

@@ -1,0 +1,78 @@
+# Chatrix local edition: Ollama plus user-owned Groq and OpenRouter keys.
+# The upstream MIT notice remains in LICENSE.
+version: 1.3.17
+cache: true
+interface:
+  customWelcome: 'What can I help you with today?'
+  modelSelect: true
+  parameters: false
+  presets: true
+  bookmarks: true
+  fileSearch: true
+  multiConvo: true
+  agents:
+    use: false
+    create: false
+    share: false
+    public: false
+  marketplace:
+    use: false
+  mcpServers:
+    use: true
+    create: true
+    share: false
+    public: false
+  skills:
+    use: false
+    create: false
+    share: false
+    public: false
+  prompts:
+    use: false
+    create: false
+    share: false
+    public: false
+fileConfig:
+  textFallbackWithoutTools: true
+  fileTokenLimit: 12000
+  fileContextCharLimit: 48000
+endpoints:
+  agents:
+    disableBuilder: true
+  custom:
+    - name: ollama
+      apiKey: 'ollama'
+      baseURL: 'http://127.0.0.1:11434/v1/'
+      models:
+        default: ['llama3.2']
+        fetch: true
+      modelDisplayLabel: Ollama
+    - name: groq
+      apiKey: 'user_provided'
+      baseURL: 'https://api.groq.com/openai/v1/'
+      models:
+        default: ['openai/gpt-oss-120b']
+        fetch: true
+      modelDisplayLabel: Groq
+    - name: openrouter
+      apiKey: 'user_provided'
+      baseURL: 'https://openrouter.ai/api/v1'
+      models:
+        default: ['nvidia/nemotron-3-nano-30b-a3b:free']
+        fetch: false
+      modelDisplayLabel: OpenRouter
+modelSpecs:
+  addedEndpoints: [ollama]
+  list:
+    - name: chatrix-groq
+      label: Groq
+      description: Fast open models
+      preset:
+        endpoint: groq
+        model: openai/gpt-oss-120b
+    - name: chatrix-openrouter
+      label: OpenRouter
+      description: More model options
+      preset:
+        endpoint: openrouter
+        model: nvidia/nemotron-3-nano-30b-a3b:free

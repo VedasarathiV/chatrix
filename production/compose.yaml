@@ -1,0 +1,110 @@
+name: chatrix-production
+services:
+  chat:
+    build: ./chat
+    restart: unless-stopped
+    init: true
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3080
+      NODE_ENV: production
+      CHATRIX_LOCAL_MODE: "false"
+      CONFIG_PATH: /app/chatrix.yaml
+      APP_TITLE: Chatrix
+      DOMAIN_CLIENT: https://${CHAT_DOMAIN:?Set CHAT_DOMAIN}
+      DOMAIN_SERVER: https://${CHAT_DOMAIN:?Set CHAT_DOMAIN}
+      MONGO_URI: mongodb://chatrix:${MONGO_PASSWORD:?Set MONGO_PASSWORD}@mongodb:27017/chatrix?authSource=admin
+      CHATRIX_GROQ_API_KEY: ${CHATRIX_GROQ_API_KEY:?Set CHATRIX_GROQ_API_KEY}
+      CREDS_KEY: ${CREDS_KEY:?Set CREDS_KEY}
+      CREDS_IV: ${CREDS_IV:?Set CREDS_IV}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET}
+      ENDPOINTS: custom,agents
+      DEPLOYMENT_SKILLS_DIR: /app/skill
+      ALLOW_EMAIL_LOGIN: "true"
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      ALLOW_SOCIAL_REGISTRATION: "false"
+      ALLOW_UNVERIFIED_EMAIL_LOGIN: "true"
+      SESSION_COOKIE_SECURE: "true"
+      TRUST_PROXY: 1
+      SEARCH: "false"
+    volumes:
+      - ./chatrix.yaml:/app/chatrix.yaml:ro
+      - chat_uploads:/app/uploads
+      - chat_images:/app/client/public/images
+      - chat_data:/app/data
+      - chat_logs:/app/logs
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      key-router:
+        condition: service_started
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
+  key-router:
+    image: node:22-alpine
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    environment:
+      KEY_ROUTER_HOST: 0.0.0.0
+      KEY_ROUTER_PORT: 3099
+      ENABLE_OLLAMA_FALLBACK: "false"
+      GROQ_API_KEYS: ${GROQ_API_KEYS:-${CHATRIX_GROQ_API_KEY:-}}
+      GEMINI_API_KEYS: ${GEMINI_API_KEYS:-}
+      CEREBRAS_API_KEYS: ${CEREBRAS_API_KEYS:-}
+      OPENROUTER_API_KEYS: ${OPENROUTER_API_KEYS:-}
+      MISTRAL_API_KEYS: ${MISTRAL_API_KEYS:-}
+      NVIDIA_API_KEYS: ${NVIDIA_API_KEYS:-}
+      HUGGINGFACE_API_KEYS: ${HUGGINGFACE_API_KEYS:-}
+    volumes:
+      - ../key-router:/app
+  mongodb:
+    image: mongo:8.0.20
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: chatrix
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  website:
+    build: ./website
+    restart: unless-stopped
+    environment:
+      CHATRIX_PLATFORM_URL: https://${CHAT_DOMAIN:?Set CHAT_DOMAIN}/c/new
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      CHAT_DOMAIN: ${CHAT_DOMAIN:?Set CHAT_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      website:
+        condition: service_started
+      chat:
+        condition: service_healthy
+volumes:
+  mongo_data:
+  chat_uploads:
+  chat_images:
+  chat_data:
+  chat_logs:
+  caddy_data:
+  caddy_config:

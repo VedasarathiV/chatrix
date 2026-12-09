@@ -1,0 +1,40 @@
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowLeft, Cloud, KeyRound, Monitor, Search, Brain } from "lucide-react";
+
+export const metadata = {
+  title: "Chatrix editions and setup",
+  description: "Understand the cloud and local Chatrix editions, model access, API keys, and document retrieval.",
+};
+
+const sections = [
+  { id: "cloud", icon: Cloud, title: "Cloud edition", text: "A cloud configuration profile is prepared, but this repository is not connected to a cloud host yet. The profile describes a hosted Chatrix model, user-owned Groq/OpenRouter keys, agent skills, and file citations. These capabilities become available only after the chat server and its services are deployed and configured. Ollama is not included in the cloud profile." },
+  { id: "local", icon: Monitor, title: "Local edition", text: "The local app opens directly into chat. Connect an Ollama model already installed on the same computer as the Chatrix server, or enter your Groq/OpenRouter key. Ollama is checked for installed models before it is selected. You can later update provider keys from Settings → Data → Provider API Keys." },
+  { id: "keys", icon: KeyRound, title: "Who can change API keys?", text: "Workspace users manage keys they added from provider settings. The hosted Chatrix key is owned by the cloud operator and must be rotated in the server's private environment, then redeployed. It is never entered into browser code." },
+  { id: "files", icon: Search, title: "Files and RAG", text: "Supported file text can be extracted and included in a chat so the selected model can answer questions about it. Advanced RAG adds indexed retrieval and citations through a separately deployed RAG API and vector database, plus a separately configured embedding model and credential. Model-provider keys do not configure embeddings." },
+  { id: "memory", icon: Brain, title: "Chat history and persistent memory", text: "Chat history and AI memory are separate. In the chat server, signed-in conversations and explicitly saved memories are stored in MongoDB, so they can follow a user across sessions and devices when the server is deployed with a durable database. The production profile now enables the memory settings and its memory agent; it does not automatically turn every conversation into a memory. Users can ask it to remember or forget information. This is only active after deployment with MongoDB and the hosted model credential configured." },
+];
+
+export default function DocsPage() {
+  return <main className="min-h-screen bg-[#f7f9ff] px-6 py-8 text-[#10203e]">
+    <div className="mx-auto max-w-4xl">
+      <header className="flex items-center justify-between"><Link href="/" className="rounded-lg bg-white px-3 py-2 ring-1 ring-[#dce5f7]"><Image src="/chatrix-logo.png" width={174} height={58} alt="Chatrix" className="h-8 w-auto" /></Link><Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-[#536681]"><ArrowLeft className="h-4 w-4"/>Home</Link></header>
+      <div className="mt-14"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#4a72ba]">Quick guide</p><h1 className="mt-3 text-4xl font-semibold tracking-[-.05em] sm:text-5xl">Two editions. Clear model choices.</h1><p className="mt-5 max-w-2xl leading-7 text-[#667791]">Chatrix is an open-source chat workspace. The local edition can run with Ollama or your provider keys. A cloud deployment profile is prepared, but hosting, database, and RAG services still need to be deployed by an operator.</p></div>
+      <div className="mt-10 space-y-4">{sections.map(({ id, icon: Icon, title, text }) => <section id={id} key={id} className="scroll-mt-6 rounded-2xl border border-[#e1e8f3] bg-white p-6 sm:p-7"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#edf3ff] text-[#376ac4]"><Icon className="h-5 w-5"/></span><h2 className="text-lg font-semibold">{title}</h2></div><p className="mt-4 text-sm leading-7 text-[#64758e]">{text}</p>{id === "local" && <p className="mt-4 rounded-xl bg-[#f1f5fc] p-4 text-xs leading-6 text-[#61738e]">For a self-hosted setup, see the repository README. The local Ollama service must be reachable by the Chatrix server process; on a remote host, localhost refers to that host.</p>}</section>)}</div>
+      <section className="mt-5 rounded-2xl border border-[#cbd9f1] bg-white p-6 sm:p-7">
+        <p className="text-xs font-bold uppercase tracking-[.16em] text-[#54729f]">Cloud operator setup</p>
+        <h2 className="mt-3 text-xl font-semibold">Browser deployment checklist</h2>
+        <p className="mt-3 text-sm leading-6 text-[#64758e]">The production folder includes the website, chat server source, HTTPS proxy and persistent database configuration. Deploy the complete production folder with Docker Compose on one host. The included HTTPS proxy serves the homepage, documentation and chatbot under the same domain. Open Chatrix links directly to the chat workspace.</p>
+        <ol className="mt-5 space-y-4 text-sm leading-6 text-[#64758e]">
+          <li><strong className="text-[#263b5c]">1. Deploy the chat server.</strong> Set CHAT_DOMAIN and the private environment values, then run docker compose up -d --build from production/. This starts the website, chat server, database and HTTPS proxy together. This profile keeps Ollama out of cloud.</li>
+          <li><strong className="text-[#263b5c]">2. Configure identity and durable storage.</strong> Connect a persistent MongoDB deployment, set a unique server-side session secret, configure the public client/server URLs, and enable the intended sign-in policy. Set <code className="rounded bg-[#f1f5fc] px-1.5 py-0.5">CHATRIX_GROQ_API_KEY</code> privately for the hosted Chatrix model. Users manage their own Groq/OpenRouter keys in workspace settings. Never put provider secrets in browser variables.</li>
+          <li><strong className="text-[#263b5c]">3. Enable persistent memory.</strong> The profile enables user memories and explicit memory updates. MongoDB stores each signed-in user’s saved memories; they are added to later chats for that same user. A memory is a concise saved fact or preference, not an archive of every conversation. Configure the memory model using the hosted model credential and give users controls to review or delete memories.</li>
+          <li><strong className="text-[#263b5c]">4. Connect Advanced RAG.</strong> Deploy the RAG API and persistent vector database. Set server-side <code className="rounded bg-[#f1f5fc] px-1.5 py-0.5">RAG_API_URL</code> to the reachable service. Configure the embedding provider/model and credential separately; the default OpenAI embedding setup uses <code className="rounded bg-[#f1f5fc] px-1.5 py-0.5">EMBEDDINGS_PROVIDER=openai</code>, <code className="rounded bg-[#f1f5fc] px-1.5 py-0.5">EMBEDDINGS_MODEL=text-embedding-3-small</code>, and private <code className="rounded bg-[#f1f5fc] px-1.5 py-0.5">RAG_OPENAI_API_KEY</code>. Replace sample database credentials before deployment.</li>
+          <li><strong className="text-[#263b5c]">5. Load skills and tools.</strong> Mount the bundled skill library at the configured server path. The repository includes 280 skill definitions. Users can create agents, attach skills, and connect approved MCP servers for tool actions. Skill guidance alone does not grant access to external systems.</li>
+        </ol>
+        <p className="mt-5 rounded-xl bg-[#f1f5fc] p-4 text-xs leading-6 text-[#61738e]">Once deployed, the same chat can combine its selected provider, saved user memory, document retrieval, skills, and approved tools. The RAG embedding credential is separate from the chat-model key. Right now this repository contains configuration and source code, not a running cloud service; deployment and operational verification remain necessary.</p>
+      </section>
+      <footer className="mt-10 border-t border-[#e1e8f3] pt-6 text-xs text-[#8491a5]">Open source · Self-hostable · Your model access follows the selected deployment profile.</footer>
+    </div>
+  </main>;
+}

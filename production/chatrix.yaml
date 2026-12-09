@@ -1,0 +1,126 @@
+# Chatrix cloud edition: operator-managed Chatrix model plus optional user keys.
+# No Ollama endpoint is configured in the cloud deployment.
+version: 1.3.17
+cache: true
+interface:
+  customWelcome: 'What can I help you with today?'
+  modelSelect: true
+  parameters: false
+  presets: true
+  bookmarks: true
+  fileSearch: true
+  fileCitations: true
+  multiConvo: true
+  agents:
+    use: true
+    create: true
+    share: false
+    public: false
+  marketplace:
+    use: false
+  mcpServers:
+    use: true
+    create: true
+    share: false
+    public: false
+  skills:
+    use: true
+    create: true
+    share: false
+    public: false
+  prompts:
+    use: false
+    create: false
+    share: false
+    public: false
+fileConfig:
+  textFallbackWithoutTools: true
+  fileTokenLimit: 12000
+  fileContextCharLimit: 48000
+memory:
+  disabled: false
+  validKeys: ["preferences", "work_info", "personal_info", "skills", "interests", "context"]
+  tokenLimit: 10000
+  maxInputTokens: 12000
+  personalize: true
+  # Memory updates are limited to explicit user requests by the server's memory policy.
+  agent:
+    enabled: true
+    provider: chatrix
+    model: openai/gpt-oss-120b
+    model_parameters:
+      temperature: 0.1
+endpoints:
+  agents:
+    disableBuilder: false
+  custom:
+    - name: auto-router
+      apiKey: 'chatrix-router'
+      baseURL: 'http://key-router:3099/v1'
+      models:
+        default: ['auto', 'auto:study', 'auto:code', 'auto:reasoning', 'auto:fast']
+        fetch: true
+      modelDisplayLabel: Auto Key-Swap Router
+    - name: chatrix
+      apiKey: '${CHATRIX_GROQ_API_KEY}'
+      baseURL: 'https://api.groq.com/openai/v1/'
+      models:
+        default: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']
+        fetch: false
+      modelDisplayLabel: Chatrix
+    - name: groq
+      apiKey: 'user_provided'
+      baseURL: 'https://api.groq.com/openai/v1/'
+      models:
+        default: ['openai/gpt-oss-120b']
+        fetch: true
+      modelDisplayLabel: Groq
+    - name: openrouter
+      apiKey: 'user_provided'
+      baseURL: 'https://openrouter.ai/api/v1'
+      models:
+        default: ['nvidia/nemotron-3-nano-30b-a3b:free']
+        fetch: true
+      modelDisplayLabel: OpenRouter
+modelSpecs:
+  enforce: false
+  addedEndpoints: [auto-router, chatrix, groq, openrouter]
+  list:
+    - name: chatrix-auto
+      label: Auto Key-Swap (Free Pool)
+      description: Automatically rotates keys & free providers on rate limits
+      preset:
+        endpoint: auto-router
+        model: auto
+      skills: true
+    - name: chatrix-default
+      label: Chatrix
+      description: Hosted Chatrix model
+      default: true
+      preset:
+        endpoint: chatrix
+        modelLabel: Chatrix
+        model: openai/gpt-oss-120b
+      skills: true
+    - name: chatrix-fast
+      label: Chatrix Fast
+      description: Quick everyday answers
+      preset:
+        endpoint: chatrix
+        model: openai/gpt-oss-20b
+        modelLabel: Chatrix Fast
+      skills: true
+    - name: chatrix-groq
+      label: Groq
+      description: Fast open models
+      preset:
+        endpoint: groq
+        model: openai/gpt-oss-120b
+      skills: true
+    - name: chatrix-openrouter
+      label: OpenRouter
+      description: More model options
+      preset:
+        endpoint: openrouter
+        model: nvidia/nemotron-3-nano-30b-a3b:free
+      skills: true
