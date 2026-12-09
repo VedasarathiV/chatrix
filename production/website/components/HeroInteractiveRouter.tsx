@@ -33,7 +33,7 @@ const SAMPLES = [
     id: "pool",
     tab: "Free + Paid BYOK",
     prompt: "What happens if my free key hits a rate limit or I add a paid OpenAI key?",
-    badge: "FREELMAPI AUTO KEY-SWAP",
+    badge: "CHATRIX AUTO KEY-SWAP",
     answer:
       "Chatrix puts the 429 key on a 60s cooldown and immediately routes to the next healthy free or paid BYOK key across one unified /api/v1 endpoint.",
     route: "cohere#0 → cloudflare#0 → openai#byok ready",

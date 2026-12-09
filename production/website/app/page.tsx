@@ -176,7 +176,7 @@ export default function HomePage() {
               Study smarter with every AI model — zero rate-limit walls.
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-[#475569] sm:text-lg">
-              Chatrix is an open-source AI workspace and FreeLLMAPI-style router. Use our hidden hosted pool free daily,
+              Chatrix is an open-source AI workspace and unified key router. Use our hidden hosted pool free daily,
               stack your own free or paid API keys (Gemini, Cloudflare, NVIDIA, Cohere, OpenAI, DeepSeek), or create a
               unified <code className="rounded bg-white px-1.5 py-0.5 text-sm font-semibold text-[#0f2942]">/api/v1</code> endpoint.
             </p>
@@ -230,7 +230,7 @@ export default function HomePage() {
         <div className="w-full px-6 py-16 sm:px-10 lg:px-14 xl:px-20">
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-wider text-[#92400e]">
-              FreeLLMAPI-Style Architecture
+              Chatrix Router Architecture
             </p>
             <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#0f172a]">
               One endpoint. Automatic key &amp; provider failover.
@@ -260,12 +260,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* FreeLLMAPI-Style Custom Endpoint Section */}
+      {/* Chatrix Unified Endpoint Section */}
       <section id="custom-endpoint" className="border-b border-[#e2e8f0] bg-[#0f172a] text-white">
         <div className="grid w-full items-center gap-10 px-6 py-16 sm:px-10 lg:grid-cols-2 lg:px-14 xl:px-20">
           <MotionReveal>
             <p className="text-xs font-bold uppercase tracking-wider text-[#fbbf24]">
-              FreeLLMAPI-Compatible Gateway
+              Chatrix Unified Gateway
             </p>
             <h2 className="mt-2 text-3xl font-bold tracking-tight text-white">
               Create your own OpenAI-compatible endpoint in 1 click.

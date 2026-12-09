@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Chatrix — Student Study Workspace",
-  description: "Open-source AI study workspace with FreeLLMAPI-style automatic key & provider failover.",
+  description: "Open-source AI study workspace with automatic multi-provider key & model failover.",
 };
 
 export default function ChatPage() {

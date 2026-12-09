@@ -19,8 +19,15 @@ function MermaidBlock({ code }: { code: string }) {
           startOnLoad: false,
           theme: "dark",
           securityLevel: "strict",
+          suppressErrorRendering: true,
         });
-        const { svg: rendered } = await mermaid.render(`m-${id}`, code.trim());
+        const trimmed = code.trim();
+        const isValid = await mermaid.parse(trimmed, { suppressErrors: true });
+        if (!isValid) {
+          if (!cancelled) setSvg(null);
+          return;
+        }
+        const { svg: rendered } = await mermaid.render(`m-${id}`, trimmed);
         if (!cancelled) setSvg(rendered);
       } catch {
         if (!cancelled) setSvg(null);

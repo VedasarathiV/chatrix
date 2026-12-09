@@ -345,7 +345,7 @@ const PROVIDER_LINKS: Record<
   },
   custom: {
     name: "Custom (OpenAI-Compatible)",
-    url: "https://freellmapi.co/models.html",
+    url: "/docs",
     placeholder: "sk-...",
     context: "Custom",
     models: "Any /v1/chat/completions endpoint",
@@ -1836,11 +1836,11 @@ export default function ChatWorkspace() {
                   </button>
                 </form>
 
-                {/* FreeLLMAPI-Style Unified Endpoint Builder */}
+                {/* Chatrix Unified Endpoint Builder */}
                 <div className="space-y-2 rounded-xl border border-amber-400/20 bg-[#212121] p-3">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                      FreeLLMAPI Endpoint (/api/v1)
+                      Chatrix Endpoint (/api/v1)
                     </span>
                     <button
                       type="button"
@@ -1931,7 +1931,7 @@ export default function ChatWorkspace() {
             {rightTab === "models" && (
               <div className="space-y-2.5">
                 <p className="text-neutral-400">
-                  FreeLLMAPI-style multi-provider routing across 7 cloud endpoints. Add keys for any provider in{" "}
+                  Chatrix multi-provider routing across cloud &amp; BYOK endpoints. Add keys for any provider in{" "}
                   <strong>API Key Pool</strong>.
                 </p>
                 {(Object.keys(PROVIDER_LINKS) as ProviderId[]).map((pid) => {
