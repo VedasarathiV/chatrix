@@ -13,6 +13,8 @@ import {
   v1ListConversations,
   v1Login,
   v1Register,
+  v1RenameConversation,
+  v1SendFeedback,
   type V1Usage,
   type V1User,
 } from "@/lib/api-client";
@@ -37,13 +39,20 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   Paperclip,
+  Pencil,
   Plus,
   Printer,
+  RotateCcw,
+  Search,
   SlidersHorizontal,
   Sparkles,
   Square,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
   User,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 
@@ -404,6 +413,13 @@ export default function ChatWorkspace() {
   const [studentLang, setStudentLang] = useState("English");
   const [studentStyle, setStudentStyle] = useState("Exam-Focused (2/5/16 marks)");
   const [profileSavedNotice, setProfileSavedNotice] = useState<string | null>(null);
+  const [chatSearch, setChatSearch] = useState("");
+  const [renamingChatId, setRenamingChatId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
+  const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const [feedbackByMsg, setFeedbackByMsg] = useState<Record<string, 1 | -1>>({});
 
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -418,14 +434,57 @@ export default function ChatWorkspace() {
         v1GetUsage(token).catch(() => null),
       ]);
       if (usage) setHostedUsage(usage);
-      setChats(
-        list.map((c) => ({
-          id: c.id,
-          title: c.title,
-          messages: [],
-          updatedAt: new Date(c.updated_at).getTime() || Date.now(),
-        })),
-      );
+      let mergedChats: Conversation[] = [];
+      setChats((prev) => {
+        const prevMap = new Map(prev.map((p) => [p.id, p]));
+        const cloudIds = new Set(list.map((c) => c.id));
+        const cloudChats: Conversation[] = list.map((c) => {
+          const existing = prevMap.get(c.id);
+          return {
+            id: c.id,
+            title: c.title,
+            messages: existing?.messages || [],
+            updatedAt: new Date(c.updated_at).getTime() || existing?.updatedAt || Date.now(),
+          };
+        });
+        const localOnly = prev.filter((p) => !cloudIds.has(p.id) && p.id.startsWith("chat-"));
+        mergedChats = [...localOnly, ...cloudChats].sort((a, b) => b.updatedAt - a.updatedAt);
+        return mergedChats;
+      });
+      const savedActive =
+        typeof window !== "undefined" ? localStorage.getItem("chatrix_active_chat_v1") : null;
+      const targetLoadId =
+        savedActive && savedActive !== "new" && list.some((c) => c.id === savedActive)
+          ? savedActive
+          : activeId !== "new" && list.some((c) => c.id === activeId)
+            ? activeId
+            : null;
+      if (targetLoadId) {
+        const cur = mergedChats.find((c) => c.id === targetLoadId);
+        if (!cur || cur.messages.length === 0) {
+          const detail = await v1GetConversation(token, targetLoadId).catch(() => null);
+          if (detail?.messages) {
+            setActiveId(targetLoadId);
+            setChats((prev) =>
+              prev.map((c) =>
+                c.id === targetLoadId
+                  ? {
+                      ...c,
+                      messages: detail.messages
+                        .filter((m) => m.role === "user" || m.role === "assistant")
+                        .map((m) => ({
+                          id: m.id,
+                          role: m.role as "user" | "assistant",
+                          content: m.content,
+                          meta: m.provider ? `${m.provider} · ${m.model} · ${m.latency_ms}ms` : undefined,
+                        })),
+                    }
+                  : c,
+              ),
+            );
+          }
+        }
+      }
     } catch {
       /* ignore */
     }
@@ -437,6 +496,8 @@ export default function ChatWorkspace() {
       if (savedKeys) setKeys(JSON.parse(savedKeys));
       const savedChats = localStorage.getItem(CHATS_STORAGE);
       if (savedChats) setChats(JSON.parse(savedChats));
+      const savedActive = localStorage.getItem("chatrix_active_chat_v1");
+      if (savedActive && savedActive !== "new") setActiveId(savedActive);
       const savedBookmarks = localStorage.getItem(BOOKMARKS_STORAGE);
       if (savedBookmarks) setBookmarks(JSON.parse(savedBookmarks));
 
@@ -673,14 +734,92 @@ export default function ChatWorkspace() {
 
   function deleteChat(id: string) {
     setChats((prev) => prev.filter((c) => c.id !== id));
-    if (activeId === id) setActiveId("new");
+    if (activeId === id) {
+      setActiveId("new");
+      try {
+        localStorage.removeItem("chatrix_active_chat_v1");
+      } catch {
+        /* ignore */
+      }
+    }
     if (authToken && getBackendUrl() && !id.startsWith("chat-")) {
       v1DeleteConversation(authToken, id).catch(() => {});
     }
   }
 
+  async function submitRenameChat(id: string) {
+    const trimmed = renameDraft.trim();
+    setRenamingChatId(null);
+    if (!trimmed) return;
+    setChats((prev) => prev.map((c) => (c.id === id ? { ...c, title: trimmed } : c)));
+    if (authToken && getBackendUrl() && !id.startsWith("chat-")) {
+      await v1RenameConversation(authToken, id, trimmed).catch(() => {});
+    }
+  }
+
+  function toggleSpeak(msgId: string, text: string) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    if (speakingMsgId === msgId) {
+      setSpeakingMsgId(null);
+      return;
+    }
+    const clean = text.replace(/```[\s\S]*?```/g, " code block ").replace(/[#*_`>$]/g, "");
+    const utter = new SpeechSynthesisUtterance(clean.slice(0, 2500));
+    utter.onend = () => setSpeakingMsgId(null);
+    utter.onerror = () => setSpeakingMsgId(null);
+    setSpeakingMsgId(msgId);
+    window.speechSynthesis.speak(utter);
+  }
+
+  async function handleFeedback(msgId: string, score: 1 | -1) {
+    setFeedbackByMsg((prev) => ({ ...prev, [msgId]: score }));
+    if (authToken && getBackendUrl() && !msgId.startsWith("a-")) {
+      await v1SendFeedback(authToken, msgId, score).catch(() => {});
+    }
+  }
+
+  async function saveEditedUserMessage(msgId: string) {
+    const trimmed = editDraft.trim();
+    setEditingMsgId(null);
+    if (!trimmed || !activeChat || loading) return;
+    const idx = activeChat.messages.findIndex((m) => m.id === msgId);
+    if (idx === -1) return;
+    const truncated = activeChat.messages.slice(0, idx);
+    setChats((prev) =>
+      prev.map((c) => (c.id === activeChat.id ? { ...c, messages: truncated, updatedAt: Date.now() } : c)),
+    );
+    await sendMessage(trimmed, task);
+  }
+
+  async function regenerateAssistantMessage(msgId: string) {
+    if (!activeChat || loading) return;
+    const idx = activeChat.messages.findIndex((m) => m.id === msgId);
+    if (idx <= 0) return;
+    let userText = "";
+    let cutIndex = idx;
+    for (let i = idx - 1; i >= 0; i--) {
+      if (activeChat.messages[i].role === "user") {
+        userText = activeChat.messages[i].content;
+        cutIndex = i;
+        break;
+      }
+    }
+    if (!userText) return;
+    const truncated = activeChat.messages.slice(0, cutIndex);
+    setChats((prev) =>
+      prev.map((c) => (c.id === activeChat.id ? { ...c, messages: truncated, updatedAt: Date.now() } : c)),
+    );
+    await sendMessage(userText, task);
+  }
+
   async function selectConversation(id: string) {
     setActiveId(id);
+    try {
+      localStorage.setItem("chatrix_active_chat_v1", id);
+    } catch {
+      /* ignore */
+    }
     setMobileMenuOpen(false);
     const existing = chats.find((c) => c.id === id);
     if (authToken && getBackendUrl() && !id.startsWith("chat-") && existing && existing.messages.length === 0) {
@@ -830,52 +969,96 @@ export default function ChatWorkspace() {
     }
   }
 
-  function toggleVoiceInput() {
+  async function toggleVoiceInput() {
     if (listening) {
       speechRef.current?.stop();
       setListening(false);
       return;
     }
+    setFileError(null);
     const win = window as unknown as {
       SpeechRecognition?: new () => {
         lang: string;
+        continuous: boolean;
         interimResults: boolean;
-        onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+        onresult: (e: {
+          resultIndex: number;
+          results: ArrayLike<{ isFinal?: boolean; 0: { transcript: string } }>;
+        }) => void;
         onend: () => void;
-        onerror: () => void;
+        onerror: (e: { error?: string }) => void;
         start: () => void;
         stop: () => void;
       };
       webkitSpeechRecognition?: new () => {
         lang: string;
+        continuous: boolean;
         interimResults: boolean;
-        onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+        onresult: (e: {
+          resultIndex: number;
+          results: ArrayLike<{ isFinal?: boolean; 0: { transcript: string } }>;
+        }) => void;
         onend: () => void;
-        onerror: () => void;
+        onerror: (e: { error?: string }) => void;
         start: () => void;
         stop: () => void;
       };
     };
     const SR = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!SR) {
-      setFileError("Voice input requires Chrome/Edge/Safari SpeechRecognition support.");
+      setFileError("Voice input requires Chrome, Edge, or Safari SpeechRecognition support.");
       return;
     }
-    const rec = new SR();
-    rec.lang = "en-US";
-    rec.interimResults = false;
-    rec.onresult = (e) => {
-      const transcript = e.results?.[0]?.[0]?.transcript || "";
-      if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
-    };
-    rec.onend = () => setListening(false);
-    rec.onerror = () => setListening(false);
-    speechRef.current = rec;
-    setListening(true);
-    rec.start();
+    try {
+      if (navigator.mediaDevices?.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((t) => t.stop());
+      }
+    } catch {
+      setFileError("Microphone permission denied. Allow mic access in your browser site settings.");
+      return;
+    }
+    try {
+      const rec = new SR();
+      rec.lang = "en-US";
+      rec.continuous = true;
+      rec.interimResults = true;
+      const baseInput = input.trim();
+      rec.onresult = (e) => {
+        let finalText = "";
+        let interimText = "";
+        for (let i = 0; i < e.results.length; i++) {
+          const piece = e.results[i]?.[0]?.transcript || "";
+          if (e.results[i]?.isFinal) finalText += piece;
+          else interimText += piece;
+        }
+        const combined = `${finalText} ${interimText}`.trim();
+        if (combined) {
+          setInput(baseInput ? `${baseInput} ${combined}` : combined);
+        }
+      };
+      rec.onend = () => setListening(false);
+      rec.onerror = (err) => {
+        setListening(false);
+        const code = err?.error || "";
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          setFileError("Microphone blocked. Enable mic permission for this site.");
+        } else if (code === "no-speech") {
+          setFileError("No speech detected. Click the mic and speak clearly.");
+        } else if (code && code !== "aborted") {
+          setFileError(`Voice input error (${code}).`);
+        }
+      };
+      speechRef.current = rec;
+      setListening(true);
+      rec.start();
+    } catch {
+      setListening(false);
+      setFileError("Could not start voice recognition in this browser.");
+    }
   }
 
-  async function sendMessage(overridePrompt?: string, overrideTask?: "auto" | "study" | "code" | "fast") {
+  async function sendMessage(overridePrompt?: string, overrideTask?: "auto" | "study" | "code" | "reasoning" | "fast") {
     const rawText = (overridePrompt ?? input).trim();
     if (!rawText || loading) return;
 
@@ -1067,14 +1250,26 @@ export default function ChatWorkspace() {
                       : c,
                   ),
                 );
-              } else if (evt.type === "done" && evt.latencyMs) {
-                const finalMeta = `${streamMeta} · ${evt.latencyMs}ms`;
+              } else if (evt.type === "done" && (evt.latencyMs || evt.latency_ms)) {
+                const ms = evt.latencyMs ?? evt.latency_ms;
+                const finalMeta = `${streamMeta} · ${ms}ms`;
                 setChats((prev) =>
                   prev.map((c) =>
                     c.id === targetId
                       ? {
                           ...c,
                           messages: c.messages.map((m) => (m.id === botId ? { ...m, meta: finalMeta } : m)),
+                        }
+                      : c,
+                  ),
+                );
+              } else if (evt.type === "persisted" && evt.message_id) {
+                setChats((prev) =>
+                  prev.map((c) =>
+                    c.id === targetId
+                      ? {
+                          ...c,
+                          messages: c.messages.map((m) => (m.id === botId ? { ...m, id: evt.message_id } : m)),
                         }
                       : c,
                   ),
@@ -1265,34 +1460,82 @@ export default function ChatWorkspace() {
         </div>
 
         <div className="flex-1 overflow-y-auto px-2 py-2">
-          <p className="px-2.5 pb-2 text-xs font-medium text-neutral-500">Chats</p>
+          <div className="px-1.5 pb-2">
+            <div className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#212121] px-2 py-1.5">
+              <Search className="h-3.5 w-3.5 text-neutral-400" />
+              <input
+                type="search"
+                value={chatSearch}
+                onChange={(e) => setChatSearch(e.target.value)}
+                placeholder="Search chats..."
+                className="w-full bg-transparent text-xs text-white placeholder-neutral-500 outline-none"
+              />
+            </div>
+          </div>
+          <p className="px-2.5 pb-1.5 text-xs font-medium text-neutral-500">Chats</p>
           {chats.length === 0 ? (
             <p className="px-2.5 text-xs text-neutral-500">No chats yet</p>
           ) : (
             <ul className="space-y-0.5">
-              {chats.map((chat) => (
-                <li key={chat.id} className="group flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => selectConversation(chat.id)}
-                    className={`flex-1 truncate rounded-lg px-2.5 py-2 text-left text-sm transition ${
-                      activeId === chat.id
-                        ? "bg-[#212121] text-white"
-                        : "text-neutral-300 hover:bg-[#212121]/70 hover:text-white"
-                    }`}
-                  >
-                    {chat.title}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteChat(chat.id)}
-                    aria-label="Delete chat"
-                    className="hidden rounded p-1 text-neutral-500 hover:text-rose-400 group-hover:block"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </li>
-              ))}
+              {chats
+                .filter((c) => !chatSearch.trim() || c.title.toLowerCase().includes(chatSearch.trim().toLowerCase()))
+                .map((chat) => (
+                  <li key={chat.id} className="group flex items-center gap-1">
+                    {renamingChatId === chat.id ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          submitRenameChat(chat.id);
+                        }}
+                        className="flex flex-1 items-center gap-1 px-1"
+                      >
+                        <input
+                          type="text"
+                          value={renameDraft}
+                          onChange={(e) => setRenameDraft(e.target.value)}
+                          onBlur={() => submitRenameChat(chat.id)}
+                          autoFocus
+                          className="w-full rounded border border-white/20 bg-[#2a2a2a] px-2 py-1 text-xs text-white outline-none"
+                        />
+                      </form>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => selectConversation(chat.id)}
+                          className={`flex-1 truncate rounded-lg px-2.5 py-2 text-left text-sm transition ${
+                            activeId === chat.id
+                              ? "bg-[#212121] text-white"
+                              : "text-neutral-300 hover:bg-[#212121]/70 hover:text-white"
+                          }`}
+                        >
+                          {chat.title}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRenamingChatId(chat.id);
+                            setRenameDraft(chat.title);
+                          }}
+                          aria-label="Rename chat"
+                          title="Rename chat"
+                          className="hidden rounded p-1 text-neutral-500 hover:text-white group-hover:block"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteChat(chat.id)}
+                          aria-label="Delete chat"
+                          title="Delete chat"
+                          className="hidden rounded p-1 text-neutral-500 hover:text-rose-400 group-hover:block"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </li>
+                ))}
             </ul>
           )}
         </div>
@@ -1512,7 +1755,7 @@ export default function ChatWorkspace() {
                 {messages.map((m) => (
                   <div
                     key={m.id}
-                    className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
+                    className={`group flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
                   >
                     <div
                       className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[82%] ${
@@ -1521,12 +1764,51 @@ export default function ChatWorkspace() {
                     >
                       {m.role === "assistant" ? (
                         <MarkdownMessage content={m.content || "..."} />
+                      ) : editingMsgId === m.id ? (
+                        <div className="min-w-[240px] space-y-2">
+                          <textarea
+                            value={editDraft}
+                            onChange={(e) => setEditDraft(e.target.value)}
+                            rows={3}
+                            className="w-full rounded-lg border border-white/20 bg-[#1e1e1e] p-2 text-sm text-white outline-none"
+                          />
+                          <div className="flex justify-end gap-2 text-xs">
+                            <button
+                              type="button"
+                              onClick={() => setEditingMsgId(null)}
+                              className="rounded-lg border border-white/15 px-2.5 py-1 text-neutral-300 hover:bg-[#3a3a3a]"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => saveEditedUserMessage(m.id)}
+                              className="rounded-lg bg-white px-2.5 py-1 font-semibold text-[#171717] hover:bg-neutral-200"
+                            >
+                              Save &amp; Resend
+                            </button>
+                          </div>
+                        </div>
                       ) : (
                         <p className="whitespace-pre-wrap">{m.content}</p>
                       )}
                     </div>
+                    {m.role === "user" && editingMsgId !== m.id && (
+                      <div className="mt-1 flex items-center gap-2 px-1 text-[11px] text-neutral-500 opacity-0 transition group-hover:opacity-100">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingMsgId(m.id);
+                            setEditDraft(m.content);
+                          }}
+                          className="inline-flex items-center gap-1 hover:text-neutral-200"
+                        >
+                          <Pencil className="h-3 w-3" /> Edit
+                        </button>
+                      </div>
+                    )}
                     {m.role === "assistant" && (
-                      <div className="mt-1.5 flex items-center gap-3 px-1 text-[11px] text-neutral-500">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-3 px-1 text-[11px] text-neutral-500">
                         {m.meta && <span>{m.meta}</span>}
                         <button
                           type="button"
@@ -1535,6 +1817,22 @@ export default function ChatWorkspace() {
                         >
                           {copiedId === m.id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                           {copiedId === m.id ? "Copied" : "Copy"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => regenerateAssistantMessage(m.id)}
+                          disabled={loading}
+                          className="inline-flex items-center gap-1 hover:text-neutral-200 disabled:opacity-40"
+                        >
+                          <RotateCcw className="h-3 w-3" /> Regenerate
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleSpeak(m.id, m.content)}
+                          className="inline-flex items-center gap-1 hover:text-neutral-200"
+                        >
+                          {speakingMsgId === m.id ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
+                          {speakingMsgId === m.id ? "Stop" : "Listen"}
                         </button>
                         <button
                           type="button"
@@ -1549,6 +1847,26 @@ export default function ChatWorkspace() {
                           className="inline-flex items-center gap-1 hover:text-neutral-200"
                         >
                           <Layers className="h-3 w-3" /> Flip-Cards
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleFeedback(m.id, 1)}
+                          aria-label="Helpful"
+                          className={`inline-flex items-center gap-0.5 hover:text-emerald-400 ${
+                            feedbackByMsg[m.id] === 1 ? "text-emerald-400" : ""
+                          }`}
+                        >
+                          <ThumbsUp className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleFeedback(m.id, -1)}
+                          aria-label="Not helpful"
+                          className={`inline-flex items-center gap-0.5 hover:text-rose-400 ${
+                            feedbackByMsg[m.id] === -1 ? "text-rose-400" : ""
+                          }`}
+                        >
+                          <ThumbsDown className="h-3 w-3" />
                         </button>
                       </div>
                     )}

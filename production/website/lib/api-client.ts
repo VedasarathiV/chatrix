@@ -106,6 +106,13 @@ export async function v1DeleteConversation(token: string, id: string): Promise<v
   return v1Fetch(`/conversations/${id}`, token, { method: "DELETE" });
 }
 
+export async function v1RenameConversation(token: string, id: string, title: string): Promise<V1Conversation> {
+  return v1Fetch(`/conversations/${id}`, token, {
+    method: "PATCH",
+    body: JSON.stringify({ title }),
+  });
+}
+
 export async function v1SendFeedback(token: string, messageId: string, score: -1 | 1): Promise<void> {
   await v1Fetch(`/messages/${messageId}/feedback`, token, {
     method: "POST",
