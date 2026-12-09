@@ -64,6 +64,10 @@ type ProviderId =
   | "longcat"
   | "orcarouter"
   | "cloudflare"
+  | "openai"
+  | "deepseek"
+  | "xai"
+  | "together"
   | "custom";
 type RightTab = "skills" | "params" | "keys" | "models" | "bookmarks";
 
@@ -311,6 +315,34 @@ const PROVIDER_LINKS: Record<
     context: "128k",
     models: "@cf/meta/llama-3.3-70b-instruct-fp8-fast · deepseek-r1",
   },
+  openai: {
+    name: "OpenAI (Paid BYOK)",
+    url: "https://platform.openai.com/api-keys",
+    placeholder: "sk-proj-...",
+    context: "128k",
+    models: "gpt-4o-mini · gpt-4.1 · o3-mini",
+  },
+  deepseek: {
+    name: "DeepSeek (Paid BYOK)",
+    url: "https://platform.deepseek.com/api_keys",
+    placeholder: "sk-...",
+    context: "128k",
+    models: "deepseek-chat · deepseek-reasoner",
+  },
+  xai: {
+    name: "xAI Grok (Paid BYOK)",
+    url: "https://console.x.ai/",
+    placeholder: "xai-...",
+    context: "128k",
+    models: "grok-3-mini · grok-3",
+  },
+  together: {
+    name: "Together AI (BYOK)",
+    url: "https://api.together.xyz/settings/api-keys",
+    placeholder: "tgp_v1_...",
+    context: "128k",
+    models: "Llama-3.3-70B-Turbo · Qwen2.5-Coder-32B",
+  },
   custom: {
     name: "Custom (OpenAI-Compatible)",
     url: "https://freellmapi.co/models.html",
@@ -331,6 +363,7 @@ export default function ChatWorkspace() {
   const [compressPrompt, setCompressPrompt] = useState(true);
   const [temperature, setTemperature] = useState(0.4);
   const [maxTokens, setMaxTokens] = useState(1400);
+  const [endpointNotice, setEndpointNotice] = useState<string | null>(null);
   const [activeSkillId, setActiveSkillId] = useState<string | null>(null);
   const [customSystemPrompt, setCustomSystemPrompt] = useState("");
   const [loading, setLoading] = useState(false);
@@ -1627,23 +1660,33 @@ export default function ChatWorkspace() {
                       onChange={(e) => setNewProvider(e.target.value as ProviderId)}
                       className="mt-1 w-full rounded-lg border border-white/10 bg-[#2f2f2f] px-2.5 py-1.5 text-xs text-white outline-none"
                     >
-                      <option value="groq">Groq</option>
-                      <option value="gemini">Google Gemini</option>
-                      <option value="cerebras">Cerebras</option>
-                      <option value="openrouter">OpenRouter</option>
-                      <option value="mistral">Mistral</option>
-                      <option value="nvidia">NVIDIA NIM</option>
-                      <option value="huggingface">HuggingFace Router</option>
-                      <option value="cohere">Cohere</option>
-                      <option value="zhipu">Z.ai (Zhipu)</option>
-                      <option value="opencode">OpenCode Zen</option>
-                      <option value="requesty">Requesty</option>
-                      <option value="sealion">SEA-LION</option>
-                      <option value="navyai">NavyAI</option>
-                      <option value="longcat">LongCat</option>
-                      <option value="orcarouter">OrcaRouter</option>
-                      <option value="cloudflare">Cloudflare Workers AI</option>
-                      <option value="custom">Custom (OpenAI-Compatible)</option>
+                      <optgroup label="Free Cloud Providers">
+                        <option value="groq">Groq</option>
+                        <option value="gemini">Google Gemini</option>
+                        <option value="cerebras">Cerebras</option>
+                        <option value="openrouter">OpenRouter</option>
+                        <option value="nvidia">NVIDIA NIM</option>
+                        <option value="cohere">Cohere</option>
+                        <option value="cloudflare">Cloudflare Workers AI</option>
+                        <option value="huggingface">HuggingFace Router</option>
+                        <option value="mistral">Mistral</option>
+                        <option value="zhipu">Z.ai (Zhipu)</option>
+                        <option value="opencode">OpenCode Zen</option>
+                        <option value="requesty">Requesty</option>
+                        <option value="sealion">SEA-LION</option>
+                        <option value="navyai">NavyAI</option>
+                        <option value="longcat">LongCat</option>
+                        <option value="orcarouter">OrcaRouter</option>
+                      </optgroup>
+                      <optgroup label="Paid / BYOK Providers">
+                        <option value="openai">OpenAI (GPT-4o / 4.1 / o3-mini)</option>
+                        <option value="deepseek">DeepSeek (Chat / Reasoner)</option>
+                        <option value="xai">xAI (Grok 3 / Mini)</option>
+                        <option value="together">Together AI</option>
+                      </optgroup>
+                      <optgroup label="Custom Endpoint">
+                        <option value="custom">Custom (OpenAI-Compatible)</option>
+                      </optgroup>
                     </select>
                   </div>
                   {newProvider === "cloudflare" && (
@@ -1731,6 +1774,43 @@ export default function ChatWorkspace() {
                     <Plus className="h-3.5 w-3.5" /> Add Key to Pool
                   </button>
                 </form>
+
+                {/* FreeLLMAPI-Style Unified Endpoint Builder */}
+                <div className="space-y-2 rounded-xl border border-amber-400/20 bg-[#212121] p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                      FreeLLMAPI Endpoint (/api/v1)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const rand = `cx-${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 8)}`;
+                        navigator.clipboard?.writeText(rand);
+                        setEndpointNotice(`Generated & copied: ${rand}`);
+                      }}
+                      className="rounded-md bg-amber-400/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300 hover:bg-amber-400/25"
+                    >
+                      Generate cx- Key
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-neutral-400">
+                    Use one OpenAI-compatible Base URL in Cursor, Python, or curl with automatic 429 key-swapping:
+                  </p>
+                  <div className="flex items-center justify-between gap-2 rounded-lg bg-[#171717] px-2.5 py-1.5 font-mono text-[11px] text-neutral-200">
+                    <span className="truncate">https://chatrix-ai-app.vercel.app/api/v1</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText("https://chatrix-ai-app.vercel.app/api/v1");
+                        setEndpointNotice("Copied /api/v1 Base URL");
+                      }}
+                      className="shrink-0 text-sky-400 hover:underline"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                  {endpointNotice && <p className="text-[11px] text-emerald-400">{endpointNotice}</p>}
+                </div>
 
                 <div className="space-y-2">
                   {keys.length === 0 ? (

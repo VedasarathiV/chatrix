@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import HeroInteractiveRouter from "@/components/HeroInteractiveRouter";
+import MotionReveal from "@/components/MotionReveal";
 import {
   ArrowDown,
   ArrowRight,
@@ -18,6 +19,16 @@ import {
   Sparkles,
   Terminal,
 } from "lucide-react";
+
+const activeTickerProviders = [
+  "Google Gemini 2.5 Flash · 200 OK",
+  "Cloudflare Llama 3.3 70B · 200 OK",
+  "NVIDIA Nemotron 3.5 120B · 200 OK",
+  "Cohere Command-A · 200 OK",
+  "OpenRouter Free Tier · 200 OK",
+  "OpenAI / DeepSeek / xAI BYOK · Ready",
+  "Custom /v1/chat/completions · Ready",
+];
 
 const chatHref = "/chat";
 
@@ -96,8 +107,8 @@ export const metadata = {
 export default function HomePage() {
   return (
     <main className="min-h-screen bg-[#f8fafc] text-[#0f172a]">
-      {/* Header */}
-      <header className="border-b border-[#e2e8f0] bg-white">
+      {/* Sticky Glass Header */}
+      <header className="sticky top-0 z-30 border-b border-[#e2e8f0]/90 bg-white/85 backdrop-blur-md">
         <div className="flex w-full items-center justify-between gap-4 px-6 py-4 sm:px-10 lg:px-14 xl:px-20">
           <Link href="/" aria-label="Chatrix home" className="inline-flex items-center gap-2.5">
             <Image
@@ -146,51 +157,71 @@ export default function HomePage() {
 
       {/* Above-the-fold Hero */}
       <section
-        className="grid w-full items-center gap-12 px-6 pb-20 pt-14 sm:px-10 lg:grid-cols-[1.15fr_.85fr] lg:px-14 lg:pb-24 lg:pt-20 xl:px-20"
+        className="bg-tech-grid relative overflow-hidden"
         aria-labelledby="hero-title"
       >
-        <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-[#cbd5e1] bg-white px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-[#334155]">
-            <Github className="h-3.5 w-3.5 text-[#d97706]" aria-hidden />
-            Open Source · Student Study Edition
-          </p>
-          <h1
-            id="hero-title"
-            className="mt-6 max-w-3xl text-balance text-4xl font-bold leading-[1.08] tracking-tight text-[#0f172a] sm:text-5xl lg:text-[3.75rem]"
-          >
-            Study smarter with every free AI model — zero rate-limit walls.
-          </h1>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-[#475569] sm:text-lg">
-            Chatrix is an open-source AI workspace built for students and self-hosters. Stack free API keys from Groq,
-            Gemini, Cerebras, and OpenRouter—when one hits a limit, Chatrix swaps automatically so your study session
-            never stops.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a
-              href={chatHref}
-              className="inline-flex min-h-[48px] items-center gap-2.5 rounded-xl bg-[#f59e0b] px-6 py-3 text-sm font-bold text-[#0f172a] transition hover:brightness-95"
+        <div className="pointer-events-none absolute -top-28 right-0 h-80 w-80 rounded-full bg-[#fef3c7]/70 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-0 h-72 w-72 rounded-full bg-[#dbeafe]/60 blur-3xl" />
+
+        <div className="relative grid w-full items-center gap-12 px-6 pb-16 pt-14 sm:px-10 lg:grid-cols-[1.12fr_.88fr] lg:px-14 lg:pb-20 lg:pt-20 xl:px-20">
+          <MotionReveal>
+            <p className="inline-flex items-center gap-2 rounded-full border border-[#cbd5e1] bg-white/90 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-[#334155] shadow-2xs">
+              <span className="h-2 w-2 rounded-full bg-[#10b981] animate-pulse" />
+              Open Source · Free + Paid BYOK · Student Edition
+            </p>
+            <h1
+              id="hero-title"
+              className="mt-6 max-w-3xl text-balance text-4xl font-bold leading-[1.06] tracking-tight text-[#0f172a] sm:text-5xl lg:text-[3.75rem]"
             >
-              Open Chatrix <ArrowRight className="h-4 w-4" aria-hidden />
-            </a>
-            <a
-              href="#auto-router"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#cbd5e1] bg-white px-5 py-3 text-sm font-semibold text-[#1e293b] transition hover:bg-[#f1f5f9]"
-            >
-              How key-swapping works <ArrowDown className="h-4 w-4" aria-hidden />
-            </a>
-          </div>
-          <div className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-[#64748b]">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-[#0f2942]" aria-hidden />
-              No account required in Local Edition
-            </span>
-            <span>MIT-licensed · Works offline with Ollama</span>
-          </div>
+              Study smarter with every AI model — zero rate-limit walls.
+            </h1>
+            <p className="mt-5 max-w-2xl text-base leading-7 text-[#475569] sm:text-lg">
+              Chatrix is an open-source AI workspace and FreeLLMAPI-style router. Use our hidden hosted pool free daily,
+              stack your own free or paid API keys (Gemini, Cloudflare, NVIDIA, Cohere, OpenAI, DeepSeek), or create a
+              unified <code className="rounded bg-white px-1.5 py-0.5 text-sm font-semibold text-[#0f2942]">/api/v1</code> endpoint.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a
+                href={chatHref}
+                className="inline-flex min-h-[48px] items-center gap-2.5 rounded-xl bg-[#f59e0b] px-6 py-3 text-sm font-bold text-[#0f172a] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:brightness-95"
+              >
+                Open Chatrix <ArrowRight className="h-4 w-4" aria-hidden />
+              </a>
+              <a
+                href="#custom-endpoint"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#cbd5e1] bg-white px-5 py-3 text-sm font-semibold text-[#1e293b] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#f1f5f9]"
+              >
+                Create Custom Endpoint <ArrowDown className="h-4 w-4" aria-hidden />
+              </a>
+            </div>
+            <div className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-[#64748b]">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-[#0f2942]" aria-hidden />
+                Personal keys stay in your browser only
+              </span>
+              <span>Google Sign-In · Cross-device Neon sync</span>
+            </div>
+          </MotionReveal>
+
+          {/* Interactive Animated Product Preview Card */}
+          <MotionReveal delayMs={120} className="w-full animate-float-slow">
+            <HeroInteractiveRouter />
+          </MotionReveal>
         </div>
 
-        {/* Interactive Product Preview Card */}
-        <div className="w-full">
-          <HeroInteractiveRouter />
+        {/* Live Provider Ticker */}
+        <div className="relative overflow-hidden border-y border-[#e2e8f0] bg-white/90 py-3">
+          <div className="animate-marquee gap-4 px-4">
+            {[...activeTickerProviders, ...activeTickerProviders].map((label, i) => (
+              <span
+                key={`${label}-${i}`}
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#e2e8f0] bg-[#f8fafc] px-3.5 py-1 text-xs font-medium text-[#334155]"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10b981]" />
+                {label}
+              </span>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -210,20 +241,76 @@ export default function HomePage() {
               fails over across providers automatically.
             </p>
           </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {routerPillars.map(({ icon: Icon, number, title, copy }) => (
-              <article key={number} className="rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-5">
-                <div className="flex items-center justify-between">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fef3c7] text-[#92400e]">
-                    <Icon className="h-5 w-5" aria-hidden />
-                  </span>
-                  <span className="font-mono text-xs font-semibold text-[#64748b]">{number}</span>
-                </div>
-                <h3 className="mt-5 text-base font-bold text-[#0f172a]">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-[#475569]">{copy}</p>
-              </article>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {routerPillars.map(({ icon: Icon, number, title, copy }, idx) => (
+              <MotionReveal key={number} delayMs={idx * 70}>
+                <article className="h-full rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#cbd5e1] hover:shadow-md">
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fef3c7] text-[#92400e]">
+                      <Icon className="h-5 w-5" aria-hidden />
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-[#64748b]">{number}</span>
+                  </div>
+                  <h3 className="mt-5 text-base font-bold text-[#0f172a]">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-[#475569]">{copy}</p>
+                </article>
+              </MotionReveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* FreeLLMAPI-Style Custom Endpoint Section */}
+      <section id="custom-endpoint" className="border-b border-[#e2e8f0] bg-[#0f172a] text-white">
+        <div className="grid w-full items-center gap-10 px-6 py-16 sm:px-10 lg:grid-cols-2 lg:px-14 xl:px-20">
+          <MotionReveal>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#fbbf24]">
+              FreeLLMAPI-Compatible Gateway
+            </p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-white">
+              Create your own OpenAI-compatible endpoint in 1 click.
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-slate-300">
+              Point Cursor, Continue.dev, Python, or your own project to Chatrix&apos;s unified{" "}
+              <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-[#fbbf24]">/api/v1/chat/completions</code>{" "}
+              endpoint. Pass your own free/paid key or use a Chatrix virtual key (<code className="text-slate-200">cx-...</code>)
+              with automatic 429 failover.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/chat"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#f59e0b] px-5 py-2.5 text-sm font-bold text-[#0f172a] transition hover:brightness-95"
+              >
+                Generate Endpoint Key <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/docs"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                Read API Docs
+              </Link>
+            </div>
+          </MotionReveal>
+
+          <MotionReveal delayMs={120}>
+            <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#1e293b] shadow-2xl">
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-xs text-slate-300">
+                <span className="font-mono font-semibold text-[#fbbf24]">POST /api/v1/chat/completions</span>
+                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  OpenAI SDK Ready
+                </span>
+              </div>
+              <pre className="overflow-x-auto p-4 font-mono text-xs leading-6 text-slate-200">
+{`curl https://chatrix-ai-app.vercel.app/api/v1/chat/completions \\
+  -H "Authorization: Bearer cx-student-key" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "auto",
+    "messages": [{"role": "user", "content": "Explain Deadlock in 2-mark format"}]
+  }'`}
+              </pre>
+            </div>
+          </MotionReveal>
         </div>
       </section>
 
@@ -239,19 +326,21 @@ export default function HomePage() {
           </p>
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {studySkills.map(({ icon: Icon, tag, title, copy }) => (
-            <article key={tag} className="rounded-2xl border border-[#e2e8f0] bg-white p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fef3c7] text-[#92400e]">
-                  <Icon className="h-5 w-5" aria-hidden />
-                </span>
-                <span className="rounded-full bg-[#f1f5f9] px-2.5 py-0.5 text-xs font-semibold text-[#475569]">
-                  {tag}
-                </span>
-              </div>
-              <h3 className="mt-5 text-base font-bold text-[#0f172a]">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-[#475569]">{copy}</p>
-            </article>
+          {studySkills.map(({ icon: Icon, tag, title, copy }, idx) => (
+            <MotionReveal key={tag} delayMs={idx * 60}>
+              <article className="h-full rounded-2xl border border-[#e2e8f0] bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#cbd5e1] hover:shadow-md">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fef3c7] text-[#92400e]">
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </span>
+                  <span className="rounded-full bg-[#f1f5f9] px-2.5 py-0.5 text-xs font-semibold text-[#475569]">
+                    {tag}
+                  </span>
+                </div>
+                <h3 className="mt-5 text-base font-bold text-[#0f172a]">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-[#475569]">{copy}</p>
+              </article>
+            </MotionReveal>
           ))}
         </div>
       </section>

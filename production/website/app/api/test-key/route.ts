@@ -83,6 +83,26 @@ const TEST_ENDPOINTS: Record<string, { url: string; model: string; label: string
     url: "",
     model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   },
+  openai: {
+    label: "OpenAI",
+    url: "https://api.openai.com/v1/chat/completions",
+    model: "gpt-4o-mini",
+  },
+  deepseek: {
+    label: "DeepSeek",
+    url: "https://api.deepseek.com/v1/chat/completions",
+    model: "deepseek-chat",
+  },
+  xai: {
+    label: "xAI Grok",
+    url: "https://api.x.ai/v1/chat/completions",
+    model: "grok-3-mini",
+  },
+  together: {
+    label: "Together AI",
+    url: "https://api.together.xyz/v1/chat/completions",
+    model: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+  },
 };
 
 export async function POST(req: NextRequest) {

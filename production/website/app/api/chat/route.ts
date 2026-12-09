@@ -19,6 +19,10 @@ type ProviderId =
   | "longcat"
   | "orcarouter"
   | "cloudflare"
+  | "openai"
+  | "deepseek"
+  | "xai"
+  | "together"
   | "custom";
 
 interface KeyEntry {
@@ -212,6 +216,50 @@ const PROVIDER_CONFIG: Record<
       code: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
       reasoning: "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
       fast: "@cf/meta/llama-3.1-8b-instruct-fast",
+    },
+  },
+  openai: {
+    label: "OpenAI (Paid BYOK)",
+    url: "https://api.openai.com/v1/chat/completions",
+    models: {
+      auto: "gpt-4o-mini",
+      study: "gpt-4.1",
+      code: "gpt-4.1",
+      reasoning: "o3-mini",
+      fast: "gpt-4o-mini",
+    },
+  },
+  deepseek: {
+    label: "DeepSeek (Paid BYOK)",
+    url: "https://api.deepseek.com/v1/chat/completions",
+    models: {
+      auto: "deepseek-chat",
+      study: "deepseek-chat",
+      code: "deepseek-chat",
+      reasoning: "deepseek-reasoner",
+      fast: "deepseek-chat",
+    },
+  },
+  xai: {
+    label: "xAI Grok (Paid BYOK)",
+    url: "https://api.x.ai/v1/chat/completions",
+    models: {
+      auto: "grok-3-mini",
+      study: "grok-3",
+      code: "grok-3",
+      reasoning: "grok-3-mini",
+      fast: "grok-3-mini",
+    },
+  },
+  together: {
+    label: "Together AI (BYOK)",
+    url: "https://api.together.xyz/v1/chat/completions",
+    models: {
+      auto: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+      study: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+      code: "Qwen/Qwen2.5-Coder-32B-Instruct",
+      reasoning: "deepseek-ai/DeepSeek-R1",
+      fast: "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo",
     },
   },
 };
