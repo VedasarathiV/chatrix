@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     navy_api_key: str = ""
     longcat_api_key: str = ""
     orcarouter_api_key: str = ""
+    cloudflare_api_key: str = ""
+    cloudflare_account_id: str = ""
 
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

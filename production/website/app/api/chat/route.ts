@@ -18,6 +18,7 @@ type ProviderId =
   | "navyai"
   | "longcat"
   | "orcarouter"
+  | "cloudflare"
   | "custom";
 
 interface KeyEntry {
@@ -74,11 +75,11 @@ const PROVIDER_CONFIG: Record<
     label: "OpenRouter",
     url: "https://openrouter.ai/api/v1/chat/completions",
     models: {
-      auto: "meta-llama/llama-3.3-70b-instruct:free",
-      study: "meta-llama/llama-3.3-70b-instruct:free",
-      code: "qwen/qwen-2.5-coder-32b-instruct:free",
-      reasoning: "deepseek/deepseek-r1:free",
-      fast: "meta-llama/llama-3.2-3b-instruct:free",
+      auto: "google/gemma-4-31b-it:free",
+      study: "google/gemma-4-31b-it:free",
+      code: "nvidia/nemotron-3.5-super-vl:free",
+      reasoning: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      fast: "nvidia/nemotron-3.5-lightning:free",
     },
   },
   mistral: {
@@ -96,11 +97,11 @@ const PROVIDER_CONFIG: Record<
     label: "NVIDIA NIM",
     url: "https://integrate.api.nvidia.com/v1/chat/completions",
     models: {
-      auto: "meta/llama-3.3-70b-instruct",
-      study: "meta/llama-3.3-70b-instruct",
-      code: "meta/llama-3.3-70b-instruct",
-      reasoning: "deepseek-ai/deepseek-r1",
-      fast: "meta/llama-3.3-70b-instruct",
+      auto: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      study: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      code: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      reasoning: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      fast: "nvidia/nemotron-3.5-lightning-30b-a3b",
     },
   },
   huggingface: {
@@ -202,6 +203,17 @@ const PROVIDER_CONFIG: Record<
       fast: "llama-3.1-8b:free",
     },
   },
+  cloudflare: {
+    label: "Cloudflare Workers AI",
+    url: "",
+    models: {
+      auto: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      study: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      code: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      reasoning: "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
+      fast: "@cf/meta/llama-3.1-8b-instruct-fast",
+    },
+  },
 };
 
 const DAILY_HOSTED_LIMIT = Number(process.env.DAILY_HOSTED_LIMIT || 30);
@@ -242,8 +254,18 @@ function resolveEndpoint(entry: KeyEntry, task: string): { url: string; model: s
   }
   const cfg = PROVIDER_CONFIG[entry.provider];
   if (!cfg) return null;
+  let url = cfg.url;
+  if (entry.provider === "cloudflare") {
+    const raw = (entry.baseUrl || "").trim().replace(/\/+$/, "");
+    if (!raw) return null;
+    url = raw.startsWith("https://")
+      ? raw.endsWith("/chat/completions")
+        ? raw
+        : `${raw}/chat/completions`
+      : `https://api.cloudflare.com/client/v4/accounts/${raw}/ai/v1/chat/completions`;
+  }
   return {
-    url: cfg.url,
+    url,
     model: entry.model?.trim() || cfg.models[task] || cfg.models.auto,
     label: cfg.label,
   };
@@ -267,11 +289,18 @@ function collectServerKeys(): KeyEntry[] {
     ["navyai", process.env.NAVY_API_KEY],
     ["longcat", process.env.LONGCAT_API_KEY],
     ["orcarouter", process.env.ORCAROUTER_API_KEY],
+    ["cloudflare", process.env.CLOUDFLARE_API_KEY],
   ];
   for (const [provider, raw] of envMap) {
     if (!raw) continue;
     for (const k of raw.split(",").map((s) => s.trim()).filter(Boolean)) {
-      entries.push({ provider, apiKey: k });
+      if (provider === "cloudflare") {
+        const acct = (process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+        if (!acct) continue;
+        entries.push({ provider, apiKey: k, baseUrl: acct });
+      } else {
+        entries.push({ provider, apiKey: k });
+      }
     }
   }
   return entries;

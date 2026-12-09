@@ -21,7 +21,7 @@ const TEST_ENDPOINTS: Record<string, { url: string; model: string; label: string
   openrouter: {
     label: "OpenRouter",
     url: "https://openrouter.ai/api/v1/chat/completions",
-    model: "meta-llama/llama-3.2-3b-instruct:free",
+    model: "google/gemma-4-31b-it:free",
   },
   mistral: {
     label: "Mistral",
@@ -31,7 +31,7 @@ const TEST_ENDPOINTS: Record<string, { url: string; model: string; label: string
   nvidia: {
     label: "NVIDIA NIM",
     url: "https://integrate.api.nvidia.com/v1/chat/completions",
-    model: "meta/llama-3.3-70b-instruct",
+    model: "nvidia/nemotron-3.5-lightning-30b-a3b",
   },
   huggingface: {
     label: "HuggingFace Router",
@@ -78,6 +78,11 @@ const TEST_ENDPOINTS: Record<string, { url: string; model: string; label: string
     url: "https://api.orcarouter.ai/v1/chat/completions",
     model: "llama-3.1-8b:free",
   },
+  cloudflare: {
+    label: "Cloudflare Workers AI",
+    url: "",
+    model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  },
 };
 
 export async function POST(req: NextRequest) {
@@ -98,6 +103,16 @@ export async function POST(req: NextRequest) {
       }
       url = baseUrl.endsWith("/chat/completions") ? baseUrl : `${baseUrl}/chat/completions`;
       model = customModel || "gpt-4o-mini";
+    } else if (provider === "cloudflare") {
+      if (!baseUrl) {
+        return NextResponse.json({ ok: false, message: "Cloudflare Account ID is required." }, { status: 400 });
+      }
+      url = baseUrl.startsWith("https://")
+        ? baseUrl.endsWith("/chat/completions")
+          ? baseUrl
+          : `${baseUrl}/chat/completions`
+        : `https://api.cloudflare.com/client/v4/accounts/${baseUrl}/ai/v1/chat/completions`;
+      model = customModel || TEST_ENDPOINTS.cloudflare.model;
     } else {
       const cfg = TEST_ENDPOINTS[provider];
       if (!cfg) {

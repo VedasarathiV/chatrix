@@ -53,13 +53,13 @@ PROVIDER_CONFIG: dict[str, dict[str, Any]] = {
         "label": "OpenRouter",
         "url": "https://openrouter.ai/api/v1/chat/completions",
         "models": {
-            "auto": "meta-llama/llama-3.3-70b-instruct:free",
-            "study": "meta-llama/llama-3.3-70b-instruct:free",
-            "exam": "meta-llama/llama-3.3-70b-instruct:free",
-            "code": "qwen/qwen-2.5-coder-32b-instruct:free",
-            "math": "deepseek/deepseek-r1:free",
-            "reasoning": "deepseek/deepseek-r1:free",
-            "fast": "meta-llama/llama-3.2-3b-instruct:free",
+            "auto": "google/gemma-4-31b-it:free",
+            "study": "google/gemma-4-31b-it:free",
+            "exam": "google/gemma-4-31b-it:free",
+            "code": "nvidia/nemotron-3.5-super-vl:free",
+            "math": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "reasoning": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "fast": "nvidia/nemotron-3.5-lightning:free",
         },
     },
     "mistral": {
@@ -79,13 +79,13 @@ PROVIDER_CONFIG: dict[str, dict[str, Any]] = {
         "label": "NVIDIA NIM",
         "url": "https://integrate.api.nvidia.com/v1/chat/completions",
         "models": {
-            "auto": "meta/llama-3.3-70b-instruct",
-            "study": "meta/llama-3.3-70b-instruct",
-            "exam": "meta/llama-3.3-70b-instruct",
-            "code": "meta/llama-3.3-70b-instruct",
-            "math": "deepseek-ai/deepseek-r1",
-            "reasoning": "deepseek-ai/deepseek-r1",
-            "fast": "meta/llama-3.3-70b-instruct",
+            "auto": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "study": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "exam": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "code": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "math": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+            "reasoning": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+            "fast": "nvidia/nemotron-3.5-lightning-30b-a3b",
         },
     },
     "huggingface": {
@@ -205,6 +205,19 @@ PROVIDER_CONFIG: dict[str, dict[str, Any]] = {
             "fast": "llama-3.1-8b:free",
         },
     },
+    "cloudflare": {
+        "label": "Cloudflare Workers AI",
+        "url": "",
+        "models": {
+            "auto": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+            "study": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+            "exam": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+            "code": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+            "math": "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
+            "reasoning": "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
+            "fast": "@cf/meta/llama-3.1-8b-instruct-fast",
+        },
+    },
 }
 
 _model_usage: dict[str, int] = defaultdict(int)
@@ -260,12 +273,19 @@ def build_key_pool(client_keys: list[GatewayKey] | None = None) -> list[GatewayK
         ("navyai", settings.navy_api_key),
         ("longcat", settings.longcat_api_key),
         ("orcarouter", settings.orcarouter_api_key),
+        ("cloudflare", settings.cloudflare_api_key),
     ]
     for provider, raw in env_sources:
         if not raw:
             continue
         for token in [s.strip() for s in raw.split(",") if s.strip()]:
-            pool.append(GatewayKey(provider=provider, api_key=token))
+            base_url = None
+            if provider == "cloudflare":
+                acct = settings.cloudflare_account_id.strip()
+                if not acct:
+                    continue
+                base_url = f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/v1/chat/completions"
+            pool.append(GatewayKey(provider=provider, api_key=token, base_url=base_url))
     return pool
 
 
@@ -279,8 +299,17 @@ def _resolve_target(entry: GatewayKey, task: str) -> tuple[str, str, str] | None
     cfg = PROVIDER_CONFIG.get(entry.provider)
     if not cfg:
         return None
+    url = cfg["url"]
+    if entry.provider == "cloudflare":
+        acct_or_url = (entry.base_url or "").strip().rstrip("/")
+        if acct_or_url.startswith("https://"):
+            url = acct_or_url if acct_or_url.endswith("/chat/completions") else f"{acct_or_url}/chat/completions"
+        elif acct_or_url:
+            url = f"https://api.cloudflare.com/client/v4/accounts/{acct_or_url}/ai/v1/chat/completions"
+        else:
+            return None
     model = (entry.model or "").strip() or cfg["models"].get(task, cfg["models"]["auto"])
-    return cfg["url"], model, cfg["label"]
+    return url, model, cfg["label"]
 
 
 def _order_pool_by_usage(pool: list[GatewayKey], task: str) -> list[GatewayKey]:

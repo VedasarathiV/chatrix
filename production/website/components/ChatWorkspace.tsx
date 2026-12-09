@@ -63,6 +63,7 @@ type ProviderId =
   | "navyai"
   | "longcat"
   | "orcarouter"
+  | "cloudflare"
   | "custom";
 type RightTab = "skills" | "params" | "keys" | "models" | "bookmarks";
 
@@ -238,7 +239,7 @@ const PROVIDER_LINKS: Record<
     url: "https://build.nvidia.com/",
     placeholder: "nvapi-...",
     context: "128k",
-    models: "meta/llama-3.3-70b-instruct",
+    models: "nemotron-3.5-super-vl-120b · nemotron-3.5-lightning-30b",
   },
   huggingface: {
     name: "HuggingFace Router",
@@ -302,6 +303,13 @@ const PROVIDER_LINKS: Record<
     placeholder: "...",
     context: "128k",
     models: "llama-3.3-70b:free · deepseek-r1:free",
+  },
+  cloudflare: {
+    name: "Cloudflare Workers AI",
+    url: "https://dash.cloudflare.com/",
+    placeholder: "cfut_...",
+    context: "128k",
+    models: "@cf/meta/llama-3.3-70b-instruct-fp8-fast · deepseek-r1",
   },
   custom: {
     name: "Custom (OpenAI-Compatible)",
@@ -1609,7 +1617,7 @@ export default function ChatWorkspace() {
                 <p className="text-neutral-400">
                   <strong>Community Hosted Pool</strong> gives you {hostedUsage?.daily_limit ?? 30} free requests/day
                   with hidden server keys{hostedUsage ? ` (${hostedUsage.daily_used}/${hostedUsage.daily_limit} used today)` : ""}.
-                  Add your own keys below for <strong>unlimited</strong> chats.
+                  Add your own keys below for <strong>unlimited</strong> chats — personal keys stay only in your browser (never saved on our server).
                 </p>
                 <form onSubmit={addKey} className="space-y-2.5 rounded-xl border border-white/10 bg-[#212121] p-3">
                   <div>
@@ -1634,9 +1642,22 @@ export default function ChatWorkspace() {
                       <option value="navyai">NavyAI</option>
                       <option value="longcat">LongCat</option>
                       <option value="orcarouter">OrcaRouter</option>
+                      <option value="cloudflare">Cloudflare Workers AI</option>
                       <option value="custom">Custom (OpenAI-Compatible)</option>
                     </select>
                   </div>
+                  {newProvider === "cloudflare" && (
+                    <div>
+                      <label className="block text-[11px] font-medium text-neutral-300">Cloudflare Account ID</label>
+                      <input
+                        type="text"
+                        value={newBaseUrl}
+                        onChange={(e) => setNewBaseUrl(e.target.value)}
+                        placeholder="32-char Cloudflare Account ID"
+                        className="mt-1 w-full rounded-lg border border-white/10 bg-[#2f2f2f] px-2.5 py-1.5 text-xs text-white outline-none"
+                      />
+                    </div>
+                  )}
                   {newProvider === "custom" && (
                     <>
                       <div>
