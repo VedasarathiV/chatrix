@@ -398,6 +398,12 @@ export default function ChatWorkspace() {
   const [googleEnabled, setGoogleEnabled] = useState<boolean>(false);
   const [googleMode, setGoogleMode] = useState<"direct" | "neon_auth" | "disabled">("disabled");
   const [neonAuthUrl, setNeonAuthUrl] = useState<string>("");
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [studentDept, setStudentDept] = useState("CSE");
+  const [studentSem, setStudentSem] = useState("Semester 5");
+  const [studentLang, setStudentLang] = useState("English");
+  const [studentStyle, setStudentStyle] = useState("Exam-Focused (2/5/16 marks)");
+  const [profileSavedNotice, setProfileSavedNotice] = useState<string | null>(null);
 
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -442,6 +448,19 @@ export default function ChatWorkspace() {
       }
 
       const params = new URLSearchParams(window.location.search);
+      try {
+        const rawPrefs = localStorage.getItem("chatrix_profile_prefs_v1");
+        if (rawPrefs) {
+          const p = JSON.parse(rawPrefs);
+          if (p.dept) setStudentDept(p.dept);
+          if (p.sem) setStudentSem(p.sem);
+          if (p.lang) setStudentLang(p.lang);
+          if (p.style) setStudentStyle(p.style);
+        }
+      } catch {
+        /* ignore */
+      }
+
       if (params.get("signin") === "1" && !hashToken && !localStorage.getItem(AUTH_TOKEN_STORAGE)) {
         setAuthModalOpen(true);
       }
@@ -457,25 +476,43 @@ export default function ChatWorkspace() {
 
             if (params.get("neon_auth") === "1" && d?.neon_auth_base_url) {
               try {
-                const tokRes = await fetch(`${d.neon_auth_base_url}/token`, { credentials: "include" });
-                const tokData = await tokRes.json().catch(() => ({}));
-                if (tokData?.token) {
+                const verifier = params.get("neon_auth_session_verifier");
+                const sessUrl = verifier
+                  ? `${d.neon_auth_base_url}/get-session?neon_auth_session_verifier=${encodeURIComponent(verifier)}`
+                  : `${d.neon_auth_base_url}/get-session`;
+                const sessRes = await fetch(sessUrl, { credentials: "include" });
+                let jwtToken = sessRes.headers.get("set-auth-jwt") || "";
+                if (!jwtToken) {
+                  const tokRes = await fetch(`${d.neon_auth_base_url}/token`, { credentials: "include" });
+                  const tokData = await tokRes.json().catch(() => ({}));
+                  jwtToken = tokData?.token || "";
+                }
+                if (jwtToken) {
                   const exRes = await fetch(`${backendUrl}/api/v1/auth/neon-exchange`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ token: tokData.token }),
+                    body: JSON.stringify({ token: jwtToken }),
                   });
                   if (exRes.ok) {
                     const exData = await exRes.json();
                     localStorage.setItem(AUTH_TOKEN_STORAGE, exData.access_token);
                     setAuthToken(exData.access_token);
                     setAuthUser(exData.user);
+                    setAuthModalOpen(false);
                     window.history.replaceState(null, "", window.location.pathname);
                     await syncCloudConversations(exData.access_token);
+                  } else {
+                    const errBody = await exRes.json().catch(() => ({}));
+                    setAuthError(errBody?.detail || "Google sign-in exchange failed. Please try again.");
+                    setAuthModalOpen(true);
                   }
+                } else {
+                  setAuthError("Google session cookie was blocked or expired. Please click Continue with Google again.");
+                  setAuthModalOpen(true);
                 }
               } catch {
-                /* ignore neon callback errors */
+                setAuthError("Could not complete Google sign-in. Please try again.");
+                setAuthModalOpen(true);
               }
             }
           })
@@ -929,7 +966,7 @@ export default function ChatWorkspace() {
               startIndex,
               temperature,
               maxTokens,
-              systemPrompt: customSystemPrompt,
+              systemPrompt: `${customSystemPrompt ? `${customSystemPrompt}\n\n` : ""}Student Profile: Department=${studentDept}, Level=${studentSem}, Language=${studentLang}, Style=${studentStyle}`.trim(),
               messages: apiMessages,
               keys: enabledKeys.map((k) => ({
                 provider: k.provider,
@@ -1262,11 +1299,20 @@ export default function ChatWorkspace() {
 
         <div className="space-y-1 border-t border-white/10 p-2.5">
           {authUser ? (
-            <div className="flex items-center justify-between rounded-lg bg-[#212121] px-2.5 py-2 text-xs">
-              <div className="min-w-0">
-                <p className="truncate font-medium text-white">{authUser.full_name}</p>
-                <p className="truncate text-[10px] text-emerald-400">Synced · {authUser.email}</p>
-              </div>
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-[#212121] px-2.5 py-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(true)}
+                className="flex min-w-0 flex-1 items-center gap-2 text-left hover:opacity-90"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-[11px] font-bold text-emerald-300">
+                  {authUser.full_name.slice(0, 2).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-white">{authUser.full_name}</p>
+                  <p className="truncate text-[10px] text-emerald-400">Profile · Synced</p>
+                </div>
+              </button>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -1278,17 +1324,29 @@ export default function ChatWorkspace() {
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
-              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-neutral-200 hover:bg-[#212121] hover:text-white"
-            >
-              <span className="inline-flex items-center gap-2">
-                <LogIn className="h-3.5 w-3.5 text-neutral-400" />
-                Sign in · Sync Chats
-              </span>
-              <User className="h-3.5 w-3.5 text-neutral-500" />
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-neutral-200 hover:bg-[#212121] hover:text-white"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <LogIn className="h-3.5 w-3.5 text-neutral-400" />
+                  Sign in · Sync Chats
+                </span>
+                <User className="h-3.5 w-3.5 text-neutral-500" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(true)}
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-neutral-300 hover:bg-[#212121] hover:text-white"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <User className="h-3.5 w-3.5 text-neutral-400" />
+                  Study Profile &amp; Prefs
+                </span>
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -1368,10 +1426,13 @@ export default function ChatWorkspace() {
             {authUser ? (
               <button
                 type="button"
-                onClick={() => setRightTab("keys")}
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-[#2a2a2a] px-3 py-1.5 text-xs font-medium text-emerald-300"
+                onClick={() => setProfileModalOpen(true)}
+                className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-[#2a2a2a] px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:border-emerald-400/50 hover:bg-[#333333]"
+                title="Open Student Profile & Preferences"
               >
-                <User className="h-3.5 w-3.5" />
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/25 text-[9px] font-bold">
+                  {authUser.full_name.slice(0, 2).toUpperCase()}
+                </span>
                 <span className="hidden sm:inline">{authUser.full_name}</span>
               </button>
             ) : (
@@ -2000,6 +2061,180 @@ export default function ChatWorkspace() {
       </nav>
       {flashcardContent && (
         <FlashcardDeckModal content={flashcardContent} onClose={() => setFlashcardContent(null)} />
+      )}
+      {profileModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#1e1e1e] p-6 text-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/20 text-sm font-bold text-emerald-300">
+                  {authUser ? authUser.full_name.slice(0, 2).toUpperCase() : "ST"}
+                </div>
+                <div>
+                  <h2 className="text-base font-semibold">
+                    {authUser ? authUser.full_name : "Guest Student Profile"}
+                  </h2>
+                  <p className="text-xs text-neutral-400">
+                    {authUser ? `${authUser.email} · Synced to Neon` : "Sign in to sync chats across devices"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                className="rounded-lg p-1.5 text-neutral-400 hover:bg-[#2f2f2f]"
+                aria-label="Close profile modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4 text-xs">
+              <div className="rounded-xl border border-white/10 bg-[#171717] p-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-neutral-300">Community Hosted Quota</span>
+                  <span className="font-mono text-emerald-300">
+                    {hostedUsage ? `${hostedUsage.daily_used}/${hostedUsage.daily_limit} today` : "30 free/day"}
+                  </span>
+                </div>
+                {hostedUsage && (
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#2f2f2f]">
+                    <div
+                      className="h-full rounded-full bg-emerald-400 transition-all"
+                      style={{
+                        width: `${Math.min(100, Math.round((hostedUsage.daily_used / Math.max(1, hostedUsage.daily_limit)) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                )}
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-neutral-400">
+                    {chats.length} conversation(s) · {keys.length} personal key(s)
+                  </span>
+                  <div className="flex gap-2">
+                    {authToken && (
+                      <button
+                        type="button"
+                        onClick={() => syncCloudConversations(authToken)}
+                        className="rounded-lg border border-white/15 px-2.5 py-1 text-[11px] font-medium text-neutral-200 hover:bg-[#2a2a2a]"
+                      >
+                        Sync Now
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileModalOpen(false);
+                        setRightTab("keys");
+                      }}
+                      className="rounded-lg bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300 hover:bg-amber-400/25"
+                    >
+                      API Key Pool
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-white/10 bg-[#171717] p-3.5">
+                <p className="font-semibold text-neutral-200">Academic Study Preferences</p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] text-neutral-400">Department / Major</label>
+                    <input
+                      type="text"
+                      value={studentDept}
+                      onChange={(e) => setStudentDept(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-white/10 bg-[#2a2a2a] px-2.5 py-1.5 text-xs text-white outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-neutral-400">Semester / Year</label>
+                    <input
+                      type="text"
+                      value={studentSem}
+                      onChange={(e) => setStudentSem(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-white/10 bg-[#2a2a2a] px-2.5 py-1.5 text-xs text-white outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-neutral-400">Preferred Language</label>
+                    <select
+                      value={studentLang}
+                      onChange={(e) => setStudentLang(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-white/10 bg-[#2a2a2a] px-2.5 py-1.5 text-xs text-white outline-none"
+                    >
+                      <option>English</option>
+                      <option>Tamil + English (Tanglish)</option>
+                      <option>Hindi + English</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-neutral-400">Explanation Style</label>
+                    <select
+                      value={studentStyle}
+                      onChange={(e) => setStudentStyle(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-white/10 bg-[#2a2a2a] px-2.5 py-1.5 text-xs text-white outline-none"
+                    >
+                      <option>Exam-Focused (2/5/16 marks)</option>
+                      <option>Step-by-Step Beginner</option>
+                      <option>Deep Technical</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-[11px] text-emerald-400">{profileSavedNotice || ""}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      localStorage.setItem(
+                        "chatrix_profile_prefs_v1",
+                        JSON.stringify({ dept: studentDept, sem: studentSem, lang: studentLang, style: studentStyle }),
+                      );
+                      setProfileSavedNotice("Saved preferences!");
+                      setTimeout(() => setProfileSavedNotice(null), 2500);
+                    }}
+                    className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#171717] hover:bg-neutral-200"
+                  >
+                    Save Preferences
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-1">
+                {authUser ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleLogout();
+                      setProfileModalOpen(false);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+                  >
+                    <LogOut className="h-3.5 w-3.5" /> Sign Out
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileModalOpen(false);
+                      setAuthModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#171717] hover:bg-neutral-200"
+                  >
+                    <LogIn className="h-3.5 w-3.5" /> Sign in with Google / Email
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setProfileModalOpen(false)}
+                  className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-neutral-300 hover:bg-[#2a2a2a]"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
       {authModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
