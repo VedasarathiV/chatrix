@@ -4,8 +4,8 @@ import ChatWorkspace from "@/components/ChatWorkspace";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Chatrix — Student Study Workspace",
-  description: "Open-source AI study workspace with automatic multi-provider key & model failover.",
+  title: "Chatrix — AI Learning & Study Workspace",
+  description: "Open-source AI learning workspace for anyone ready to study, code, or research with automatic multi-provider key failover.",
 };
 
 export default function ChatPage() {

@@ -1562,7 +1562,7 @@ export default function ChatWorkspace() {
             <footer className="flex flex-col items-center px-4 pb-4 pt-2">
               {composerBox}
               <p className="mt-2 text-center text-[11px] text-neutral-500">
-                Chatrix — Open-Source Student Study Workspace · Auto Key-Swap
+                Chatrix — Open-Source AI Learning Workspace · Auto Key-Swap
               </p>
             </footer>
           </>
@@ -1570,7 +1570,7 @@ export default function ChatWorkspace() {
 
         {messages.length === 0 && (
           <footer className="py-3 text-center text-[11px] text-neutral-500">
-            Chatrix — Open-Source Student Study Workspace · Auto Key-Swap
+            Chatrix — Open-Source AI Learning Workspace · Auto Key-Swap
           </footer>
         )}
       </div>
@@ -2072,7 +2072,7 @@ export default function ChatWorkspace() {
                 </div>
                 <div>
                   <h2 className="text-base font-semibold">
-                    {authUser ? authUser.full_name : "Guest Student Profile"}
+                    {authUser ? authUser.full_name : "Guest Learning Profile"}
                   </h2>
                   <p className="text-xs text-neutral-400">
                     {authUser ? `${authUser.email} · Synced to Neon` : "Sign in to sync chats across devices"}
@@ -2136,10 +2136,10 @@ export default function ChatWorkspace() {
               </div>
 
               <div className="space-y-3 rounded-xl border border-white/10 bg-[#171717] p-3.5">
-                <p className="font-semibold text-neutral-200">Academic Study Preferences</p>
+                <p className="font-semibold text-neutral-200">Learning &amp; Study Preferences</p>
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] text-neutral-400">Department / Major</label>
+                    <label className="block text-[11px] text-neutral-400">Field / Subject</label>
                     <input
                       type="text"
                       value={studentDept}
@@ -2148,7 +2148,7 @@ export default function ChatWorkspace() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-neutral-400">Semester / Year</label>
+                    <label className="block text-[11px] text-neutral-400">Level / Goal</label>
                     <input
                       type="text"
                       value={studentSem}
@@ -2241,7 +2241,7 @@ export default function ChatWorkspace() {
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#1e1e1e] p-6 text-white shadow-2xl">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">
-                {authMode === "login" ? "Sign in to sync your chats" : "Create Student Account"}
+                {authMode === "login" ? "Sign in to sync your chats" : "Create Your Account"}
               </h2>
               <button
                 type="button"

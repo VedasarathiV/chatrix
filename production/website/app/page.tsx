@@ -100,9 +100,9 @@ const studySkills = [
 ];
 
 export const metadata = {
-  title: "Chatrix — Open-Source AI Study Workspace by DigiMartrix",
+  title: "Chatrix — Open-Source AI Learning & Study Workspace by DigiMartrix",
   description:
-    "Open-source AI study workspace with automatic free API-key swapping (Groq, Gemini, Cerebras, OpenRouter, Ollama), study skills, and document grounding.",
+    "Open-source AI learning & study workspace for anyone ready to learn, code, or research—with automatic API-key swapping, learning skills, and document grounding.",
 };
 
 export default function HomePage() {
@@ -163,7 +163,7 @@ export default function HomePage() {
           <MotionReveal>
             <p className="inline-flex items-center gap-2 rounded-full border border-[#cbd5e1] bg-white/90 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-[#334155] shadow-2xs">
               <span className="h-2 w-2 rounded-full bg-[#10b981] animate-pulse" />
-              Open Source · Free + Paid BYOK · Student Edition
+              Open Source · Free + Paid BYOK · Learn Anything
             </p>
             <h1
               id="hero-title"
@@ -172,9 +172,10 @@ export default function HomePage() {
               Study smarter with every AI model — zero rate-limit walls.
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-[#475569] sm:text-lg">
-              Chatrix is an open-source AI workspace and unified key router. Use our hidden hosted pool free daily,
-              stack your own free or paid API keys (Gemini, Cloudflare, NVIDIA, Cohere, OpenAI, DeepSeek), or create a
-              unified <code className="rounded bg-white px-1.5 py-0.5 text-sm font-semibold text-[#0f2942]">/api/v1</code> endpoint.
+              Chatrix is an open-source AI learning and productivity workspace for anyone ready to study, build, or
+              research anything. Use our hidden hosted pool free daily, stack your own free or paid API keys (Gemini,
+              Cloudflare, NVIDIA, Cohere, OpenAI, DeepSeek), or create a unified{" "}
+              <code className="rounded bg-white px-1.5 py-0.5 text-sm font-semibold text-[#0f2942]">/api/v1</code> endpoint.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <a
@@ -315,10 +316,10 @@ export default function HomePage() {
         <div className="max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-wider text-[#92400e]">Built for Learning</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#0f172a]">
-            Bundled Student Study Skills
+            Bundled Learning &amp; Research Skills
           </h2>
           <p className="mt-3 text-sm leading-6 text-[#475569]">
-            Purpose-built workflows for engineering, science, and degree students—not generic chatbot boilerplate.
+            Purpose-built workflows for learners, developers, researchers, and students—not generic chatbot boilerplate.
           </p>
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
