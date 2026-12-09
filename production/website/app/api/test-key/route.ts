@@ -76,7 +76,7 @@ const TEST_ENDPOINTS: Record<string, { url: string; model: string; label: string
   orcarouter: {
     label: "OrcaRouter",
     url: "https://api.orcarouter.ai/v1/chat/completions",
-    model: "llama-3.1-8b:free",
+    model: "orcarouter/free",
   },
   cloudflare: {
     label: "Cloudflare Workers AI",

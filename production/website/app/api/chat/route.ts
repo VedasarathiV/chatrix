@@ -196,11 +196,11 @@ const PROVIDER_CONFIG: Record<
     label: "OrcaRouter",
     url: "https://api.orcarouter.ai/v1/chat/completions",
     models: {
-      auto: "llama-3.3-70b:free",
-      study: "llama-3.3-70b:free",
-      code: "llama-3.3-70b:free",
-      reasoning: "deepseek-r1:free",
-      fast: "llama-3.1-8b:free",
+      auto: "orcarouter/free",
+      study: "orcarouter/free",
+      code: "orcarouter/free",
+      reasoning: "orcarouter/free",
+      fast: "orcarouter/free",
     },
   },
   cloudflare: {
