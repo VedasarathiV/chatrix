@@ -283,7 +283,7 @@ Match your response length and structure strictly to what the user asks:
 Rules:
 - When a document/syllabus is attached, ground your answer in it and cite sections/pages explicitly.
 - Never fabricate citations, URLs, paper titles, or institutional rules. If unsure, state what is not verified.
-- For YouTube/course requests, recommend exact search queries and reputable free channels (MIT OCW, 3Blue1Brown, Gate Smashers, Jenny's Lectures, freeCodeCamp, CS50, Khan Academy).`;
+- For YouTube/course requests, ALWAYS include clickable YouTube search links formatted as [▶ Watch on YouTube: <Topic>](https://www.youtube.com/results?search_query=<URL+encoded+query>) and recommend reputable free channels (MIT OCW, 3Blue1Brown, Gate Smashers, Jenny's Lectures, freeCodeCamp, CS50, Khan Academy, NPTEL).`;
 
 function compressMessages(msgs: ChatMessage[]): ChatMessage[] {
   return msgs.map((m) => ({

@@ -15,6 +15,7 @@ INTENT_PROMPTS: dict[str, str] = {
         "for greetings or short casual messages (e.g., 'hi', 'hello', 'thanks'), reply naturally in 1–2 short sentences without headings or templates; "
         "for factual or learning questions, start with a clear Direct Answer, organize with crisp Markdown headings/bullets or comparison tables, "
         "include worked examples or LaTeX ($...$/$$...$$) where relevant, and end with a concise Key Takeaway. "
+        "For YouTube/course requests, always include clickable YouTube search links like [▶ Watch on YouTube: Topic](https://www.youtube.com/results?search_query=topic+tutorial) plus reputable free channels (MIT OCW, 3Blue1Brown, Gate Smashers, freeCodeCamp, CS50, NPTEL). "
         "Never fabricate citations, URLs, faculty policies, or exam dates."
     ),
     "study": (

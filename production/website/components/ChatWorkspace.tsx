@@ -371,7 +371,7 @@ export default function ChatWorkspace() {
   const [task, setTask] = useState<"auto" | "study" | "code" | "reasoning" | "fast">("auto");
   const [compressPrompt, setCompressPrompt] = useState(true);
   const [temperature, setTemperature] = useState(0.4);
-  const [maxTokens, setMaxTokens] = useState(1400);
+  const [maxTokens, setMaxTokens] = useState(2400);
   const [endpointNotice, setEndpointNotice] = useState<string | null>(null);
   const [activeSkillId, setActiveSkillId] = useState<string | null>(null);
   const [customSystemPrompt, setCustomSystemPrompt] = useState("");
@@ -728,8 +728,17 @@ export default function ChatWorkspace() {
   }
 
   function startNewChat() {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setLoading(false);
+    setEditingMsgId(null);
     setActiveId("new");
     setMobileMenuOpen(false);
+    try {
+      localStorage.removeItem("chatrix_active_chat_v1");
+    } catch {
+      /* ignore */
+    }
   }
 
   function deleteChat(id: string) {
@@ -789,7 +798,7 @@ export default function ChatWorkspace() {
     setChats((prev) =>
       prev.map((c) => (c.id === activeChat.id ? { ...c, messages: truncated, updatedAt: Date.now() } : c)),
     );
-    await sendMessage(trimmed, task);
+    await sendMessage(trimmed, task, truncated);
   }
 
   async function regenerateAssistantMessage(msgId: string) {
@@ -810,10 +819,16 @@ export default function ChatWorkspace() {
     setChats((prev) =>
       prev.map((c) => (c.id === activeChat.id ? { ...c, messages: truncated, updatedAt: Date.now() } : c)),
     );
-    await sendMessage(userText, task);
+    await sendMessage(userText, task, truncated);
   }
 
   async function selectConversation(id: string) {
+    if (id !== activeId) {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      setLoading(false);
+      setEditingMsgId(null);
+    }
     setActiveId(id);
     try {
       localStorage.setItem("chatrix_active_chat_v1", id);
@@ -1058,7 +1073,11 @@ export default function ChatWorkspace() {
     }
   }
 
-  async function sendMessage(overridePrompt?: string, overrideTask?: "auto" | "study" | "code" | "reasoning" | "fast") {
+  async function sendMessage(
+    overridePrompt?: string,
+    overrideTask?: "auto" | "study" | "code" | "reasoning" | "fast",
+    overrideBaseMessages?: Message[],
+  ) {
     const rawText = (overridePrompt ?? input).trim();
     if (!rawText || loading) return;
 
@@ -1078,17 +1097,19 @@ export default function ChatWorkspace() {
 
     if (targetId === "new" || !activeChat) {
       targetId = `chat-${Date.now()}`;
+      const base = overrideBaseMessages ?? [];
+      updatedMessages = [...base, userMsg];
       const newConv: Conversation = {
         id: targetId,
         title: rawText.slice(0, 40) + (rawText.length > 40 ? "..." : ""),
-        messages: [userMsg],
+        messages: updatedMessages,
         updatedAt: Date.now(),
       };
       setChats((prev) => [newConv, ...prev]);
       setActiveId(targetId);
-      updatedMessages = [userMsg];
     } else {
-      updatedMessages = [...activeChat.messages, userMsg];
+      const base = overrideBaseMessages ?? activeChat.messages;
+      updatedMessages = [...base, userMsg];
       setChats((prev) =>
         prev.map((c) => (c.id === targetId ? { ...c, messages: updatedMessages, updatedAt: Date.now() } : c)),
       );
