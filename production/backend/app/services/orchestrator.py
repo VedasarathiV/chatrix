@@ -53,7 +53,8 @@ async def build_context_messages(
     user_id: str = "",
     use_rag: bool = False,
     document_ids: list[str] | None = None,
-) -> tuple[list[dict[str, str]], list[RetrievedChunk]]:
+    images: list[str] | None = None,
+) -> tuple[list[dict[str, Any]], list[RetrievedChunk]]:
     pool = get_pool()
     rows = await pool.fetch(
         """
@@ -81,7 +82,13 @@ async def build_context_messages(
         if rag_block:
             final_user = f"{rag_block}\n\nStudent question: {user_message}"
 
-    return [{"role": "system", "content": system_prompt}, *history, {"role": "user", "content": final_user}], chunks
+    user_content: str | list[dict[str, Any]] = final_user
+    if images:
+        # Images ride only on the current turn; history stays text-only to save tokens.
+        user_content = [{"type": "text", "text": final_user or "Describe and analyze these images."}]
+        user_content += [{"type": "image_url", "image_url": {"url": url}} for url in images]
+
+    return [{"role": "system", "content": system_prompt}, *history, {"role": "user", "content": user_content}], chunks
 
 
 async def persist_turn(

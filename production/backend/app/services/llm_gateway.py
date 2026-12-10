@@ -272,6 +272,30 @@ PROVIDER_CONFIG: dict[str, dict[str, Any]] = {
     },
 }
 
+# Vision-capable model per provider. None = provider skipped when images are attached.
+VISION_MODELS: dict[str, str | None] = {
+    "groq": "meta-llama/llama-4-scout-17b-16e-instruct",
+    "gemini": "gemini-2.5-flash",
+    "cerebras": None,
+    "openrouter": "google/gemma-3-27b-it:free",
+    "mistral": "mistral-small-latest",
+    "nvidia": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "huggingface": "Qwen/Qwen2.5-VL-72B-Instruct",
+    "cohere": "command-a-vision-07-2025",
+    "zhipu": "glm-4v-flash",
+    "opencode": None,
+    "requesty": "google/gemini-2.5-flash",
+    "sealion": None,
+    "navyai": None,
+    "longcat": None,
+    "orcarouter": None,
+    "cloudflare": "@cf/meta/llama-3.2-11b-vision-instruct",
+    "openai": "gpt-4o-mini",
+    "deepseek": None,
+    "xai": "grok-3",
+    "together": "meta-llama/Llama-3.2-90B-Vision-Instruct-Turbo",
+}
+
 _model_usage: dict[str, int] = defaultdict(int)
 _cooldown_until: dict[str, float] = {}
 
@@ -351,6 +375,10 @@ def _resolve_target(entry: GatewayKey, task: str) -> tuple[str, str, str] | None
     cfg = PROVIDER_CONFIG.get(entry.provider)
     if not cfg:
         return None
+    if task == "vision" and not (entry.model or "").strip():
+        # Route image requests only to providers with a vision-capable model.
+        if VISION_MODELS.get(entry.provider) is None:
+            return None
     url = cfg["url"]
     if entry.provider == "cloudflare":
         acct_or_url = (entry.base_url or "").strip().rstrip("/")
@@ -360,7 +388,10 @@ def _resolve_target(entry: GatewayKey, task: str) -> tuple[str, str, str] | None
             url = f"https://api.cloudflare.com/client/v4/accounts/{acct_or_url}/ai/v1/chat/completions"
         else:
             return None
-    model = (entry.model or "").strip() or cfg["models"].get(task, cfg["models"]["auto"])
+    if task == "vision" and not (entry.model or "").strip():
+        model = VISION_MODELS.get(entry.provider) or cfg["models"]["auto"]
+    else:
+        model = (entry.model or "").strip() or cfg["models"].get(task, cfg["models"]["auto"])
     return url, model, cfg["label"]
 
 
@@ -379,7 +410,7 @@ def _order_pool_by_usage(pool: list[GatewayKey], task: str) -> list[GatewayKey]:
 
 
 async def complete_chat(
-    messages: list[dict[str, str]],
+    messages: list[dict[str, Any]],
     task: str = "auto",
     temperature: float = 0.4,
     max_tokens: int = 1400,
@@ -450,7 +481,7 @@ async def complete_chat(
 
 
 async def stream_chat(
-    messages: list[dict[str, str]],
+    messages: list[dict[str, Any]],
     task: str = "auto",
     temperature: float = 0.4,
     max_tokens: int = 1400,

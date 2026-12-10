@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 from app.core.security import get_current_user
 from app.schemas.v1 import KeyInput
+from app.services.answer_format import FORMAT_VERSION, parse_sections
 from app.services.exam_engine import generate_exam_answer
 from app.services.llm_gateway import GatewayKey
 
@@ -33,6 +34,8 @@ async def exam_answer(payload: ExamAnswerRequest, user: dict = Depends(get_curre
         "topic": payload.topic,
         "marks": payload.marks,
         "answer": result.reply,
+        "sections": parse_sections(result.reply),
+        "format_version": FORMAT_VERSION,
         "provider": result.provider,
         "model": result.model,
         "latency_ms": result.latency_ms,

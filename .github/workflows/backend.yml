@@ -1,0 +1,79 @@
+name: backend
+
+on:
+  push:
+    paths:
+      - "production/backend/**"
+      - "key-router/**"
+      - "production/compose.yaml"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    paths:
+      - "production/backend/**"
+      - "key-router/**"
+      - "production/compose.yaml"
+      - ".github/workflows/backend.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: chatrix
+          POSTGRES_PASSWORD: chatrix
+          POSTGRES_DB: chatrix
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chatrix -d chatrix"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://chatrix:chatrix@localhost:5432/chatrix
+      REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r production/backend/requirements-dev.txt
+      - run: python -m app.db.migrate
+        working-directory: production/backend
+      - run: python -m pytest tests/ -q
+        working-directory: production/backend
+
+  key-router:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test key-router/router.test.mjs
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config > /dev/null
+        working-directory: production
+        env:
+          CHAT_DOMAIN: ci.example.com
+          ACME_EMAIL: ci@example.com
+          CHATRIX_GROQ_API_KEY: ci-dummy
+          MONGO_PASSWORD: ci-dummy-32-chars-hex-placeholder
+          CREDS_KEY: ci-dummy
+          CREDS_IV: ci-dummy
+          JWT_SECRET: ci-dummy
+          JWT_REFRESH_SECRET: ci-dummy
+          BACKEND_DB_PASSWORD: ci-dummy
+          BACKEND_JWT_SECRET: ci-dummy
+          POSTGRES_PASSWORD: ci-dummy

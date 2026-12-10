@@ -4,7 +4,7 @@ const file = new URL('.env', import.meta.url);
 let content;
 try { content = await readFile(file, 'utf8'); }
 catch { console.error('Copy .env.example to .env first.'); process.exit(1); }
-for (const [key, size] of Object.entries({ MONGO_PASSWORD: 32, CREDS_KEY: 32, CREDS_IV: 16, JWT_SECRET: 32, JWT_REFRESH_SECRET: 32, POSTGRES_PASSWORD: 32 })) {
+for (const [key, size] of Object.entries({ MONGO_PASSWORD: 32, CREDS_KEY: 32, CREDS_IV: 16, JWT_SECRET: 32, JWT_REFRESH_SECRET: 32, POSTGRES_PASSWORD: 32, BACKEND_DB_PASSWORD: 32, BACKEND_JWT_SECRET: 48 })) {
   const blank = new RegExp(`^${key}=[ \t]*$`, 'm');
   if (blank.test(content)) content = content.replace(blank, `${key}=${randomBytes(size).toString('hex')}`);
 }

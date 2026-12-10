@@ -1,4 +1,5 @@
 from app.db.session import get_pool
+from app.services.answer_format import format_answer
 from app.services.llm_gateway import GatewayKey, complete_chat
 from app.services.prompts import build_system_prompt
 
@@ -51,11 +52,14 @@ async def run_interactive_lesson(
         subject,
         topic,
     )
+    formatted = format_answer(result.reply, intent="study")
     return {
         "subject": subject,
         "topic": topic,
         "level": level,
-        "lesson": result.reply,
+        "lesson": formatted.reply,
+        "sections": formatted.sections,
+        "format_version": formatted.format_version,
         "provider": result.provider,
         "model": result.model,
     }

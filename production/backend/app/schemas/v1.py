@@ -93,13 +93,14 @@ class KeyInput(BaseModel):
 class ChatRequest(BaseModel):
     conversation_id: str | None = None
     message: str = Field(..., min_length=1, max_length=16000)
-    task: Literal["auto", "study", "code", "exam", "math", "reasoning", "fast"] = "auto"
+    task: Literal["auto", "study", "code", "exam", "math", "reasoning", "fast", "web"] = "auto"
     explanation_style: Literal["simple", "academic", "exam", "technical", "revision"] = "academic"
     temperature: float = Field(default=0.4, ge=0.0, le=1.5)
     max_tokens: int = Field(default=1400, ge=128, le=4096)
     system_prompt: str = ""
     use_rag: bool = False
     document_ids: list[str] = []
+    images: list[str] = []
     keys: list[KeyInput] = []
 
 
@@ -108,6 +109,18 @@ class CitationOut(BaseModel):
     filename: str
     page_number: int
     snippet: str
+
+
+class AnswerSectionOut(BaseModel):
+    heading: str
+    body: str
+
+
+class WebSourceOut(BaseModel):
+    title: str
+    url: str
+    snippet: str = ""
+    source: str = ""
 
 
 class ChatResponse(BaseModel):
@@ -120,6 +133,29 @@ class ChatResponse(BaseModel):
     swaps: int
     latency_ms: int
     citations: list[CitationOut] = []
+    web_sources: list[WebSourceOut] = []
+    format_version: str = "2.0.0"
+    sections: list[AnswerSectionOut] = []
+
+
+class RegenerateRequest(BaseModel):
+    conversation_id: str
+    task: Literal["auto", "study", "code", "exam", "math", "reasoning", "fast", "web"] = "auto"
+    explanation_style: Literal["simple", "academic", "exam", "technical", "revision"] = "academic"
+    temperature: float = Field(default=0.4, ge=0.0, le=1.5)
+    max_tokens: int = Field(default=1400, ge=128, le=4096)
+    system_prompt: str = ""
+    keys: list[KeyInput] = []
+
+
+class StreamStopRequest(BaseModel):
+    stream_id: str = Field(..., min_length=8, max_length=64)
+
+
+class ConversationShareOut(BaseModel):
+    share_token: str
+    conversation_id: str
+    created_at: datetime
 
 
 class FeedbackRequest(BaseModel):

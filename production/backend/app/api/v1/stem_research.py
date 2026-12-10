@@ -3,10 +3,13 @@ from pydantic import BaseModel, Field
 
 from app.core.config import get_settings
 from app.core.security import get_current_user
+from app.core.shared_state import backend_name
 from app.schemas.v1 import KeyInput
+from app.services.answer_format import format_answer
 from app.services.llm_gateway import GatewayKey, build_key_pool, complete_chat
 from app.services.math_engine import evaluate_math_expression, solve_quadratic
 from app.services.research import search_openalex_papers
+from app.services.web_search import results_to_dicts, web_search
 
 router = APIRouter(tags=["stem-research"])
 
@@ -29,6 +32,11 @@ class ResearchSearchRequest(BaseModel):
 class ResearchSummarizeRequest(BaseModel):
     query: str = Field(..., min_length=2, max_length=300)
     keys: list[KeyInput] = []
+
+
+class WebSearchRequest(BaseModel):
+    query: str = Field(..., min_length=2, max_length=300)
+    limit: int = Field(default=5, ge=1, le=10)
 
 
 @router.post("/math/evaluate")
@@ -75,7 +83,17 @@ async def research_summarize(payload: ResearchSummarizeRequest, _: dict = Depend
         max_tokens=1000,
         client_keys=client_keys,
     )
-    return {"query": payload.query, "summary": result.reply, "sources": papers}
+    formatted = format_answer(result.reply, intent="general")
+    return {"query": payload.query, "summary": formatted.reply, "sources": papers}
+
+
+@router.post("/research/web")
+async def research_web(payload: WebSearchRequest, _: dict = Depends(get_current_user)):
+    settings = get_settings()
+    results, provider = await web_search(
+        payload.query, limit=payload.limit, tavily_key=settings.tavily_api_key, brave_key=settings.brave_api_key
+    )
+    return {"query": payload.query, "provider": provider, "results": results_to_dicts(results)}
 
 
 @router.get("/capabilities")
@@ -84,10 +102,16 @@ async def capabilities():
     pool = build_key_pool()
     return {
         "providers_configured": len(pool),
+        "shared_state_backend": backend_name(),
+        "web_search": True,
+        "web_premium_keys": bool(settings.tavily_api_key or settings.brave_api_key),
         "rag_pgvector": bool(settings.database_url),
         "embeddings_configured": bool(settings.gemini_api_key),
         "deterministic_math": True,
         "openalex_research": True,
+        "voice_transcription": bool(settings.groq_api_key),
+        "vision_input": True,
         "supported_documents": ["pdf", "docx", "pptx", "txt", "md", "csv", "json"],
+        "supported_audio": ["mp3", "wav", "m4a", "ogg", "webm"],
     }
 

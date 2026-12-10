@@ -1,3 +1,4 @@
+from app.services.answer_format import format_answer
 from app.services.llm_gateway import CompletionResult, GatewayKey, complete_chat
 from app.services.prompts import build_system_prompt
 from app.services.rag import RetrievedChunk, format_rag_context, retrieve_relevant_chunks
@@ -42,5 +43,7 @@ async def generate_exam_answer(
         max_tokens=2000 if marks >= 10 else 1000,
         client_keys=client_keys,
     )
+    formatted = format_answer(result.reply, intent="exam", citations=chunks)
+    result.reply = formatted.reply
     return result, chunks
 

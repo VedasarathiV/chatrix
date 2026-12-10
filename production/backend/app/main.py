@@ -2,8 +2,9 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import admin, auth, chat, conversations, documents, exam, learning, memory, quizzes, stem_research
+from app.api.v1 import account, admin, auth, chat, conversations, documents, exam, learning, memory, quizzes, stem_research
 from app.core.config import get_settings
+from app.core.shared_state import close_redis
 from app.db.session import close_db_pool, init_db_pool
 
 
@@ -12,6 +13,7 @@ async def lifespan(_: FastAPI):
     await init_db_pool()
     yield
     await close_db_pool()
+    await close_redis()
 
 
 settings = get_settings()
@@ -27,7 +29,9 @@ app.add_middleware(
 
 v1_router = APIRouter(prefix="/api/v1")
 v1_router.include_router(auth.router)
+v1_router.include_router(account.router)
 v1_router.include_router(conversations.router)
+v1_router.include_router(conversations.public_router)
 v1_router.include_router(chat.router)
 v1_router.include_router(documents.router)
 v1_router.include_router(exam.router)
